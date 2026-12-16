@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>UzNews TMA</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!-- 1. ЭНГ ТЕПА ПАНЕЛЬ (ВАЛЮТА, ОБ-ҲАВО, ТИЛ) -->
+  <header class="top-header">
+    <div class="brand-box">
+      <span class="logo-dot"></span>
+      <strong id="app-title">KUN24</strong>
+    </div>
+    <div class="info-pills">
+      <span class="pill" id="currency-pill">$ 12 850</span>
+      <span class="pill" id="weather-pill">☀️ +14°C</span>
+    </div>
+    <button class="lang-btn" id="lang-toggle" onclick="cycleLanguage()">ЎЗБ</button>
+  </header>
+
+  <!-- АСОСИЙ САҲИФА (ЛЕНТА) -->
+  <main id="page-home" class="page active">
+    <!-- 2. ТЕПАДАГИ 5 ТА РЕКЛАМА СЛАЙДИ -->
+    <section class="slider-wrapper">
+      <div class="slider-track" id="top-slider-track"></div>
+      <div class="slider-dots" id="slider-dots"></div>
+    </section>
+
+    <!-- 3. ҲУДУД ВА РУКНЛАР ФИЛЬТРИ -->
+    <section class="filters-box">
+      <select id="home-region-filter" class="region-select" onchange="loadNews()">
+        <option value="ALL">🇺🇿 Барча ҳудудлар</option>
+        <option value="Тошкент ш.">Тошкент ш.</option>
+        <option value="Тошкент вил.">Тошкент вил.</option>
+        <option value="Зангиота">Зангиота тумани</option>
+        <option value="Қибрай">Қибрай тумани</option>
+        <option value="Янгийўл">Янгийўл тумани</option>
+        <option value="Самарқанд">Самарқанд</option>
+        <option value="Фарғона">Фарғона</option>
+        <option value="Андижон">Андижон</option>
+        <option value="Наманган">Наманган</option>
+        <option value="Бухоро">Бухоро</option>
+        <option value="Хоразм">Хоразм</option>
+        <option value="Қашқадарё">Қашқадарё</option>
+        <option value="Сурхондарё">Сурхондарё</option>
+        <option value="Жиззах">Жиззах</option>
+        <option value="Сирдарё">Сирдарё</option>
+        <option value="Навоий">Навоий</option>
+        <option value="Қорақалпоғистон">Қорақалпоғистон</option>
+      </select>
+
+      <div class="category-chips">
+        <button class="chip active" data-cat="ALL" onclick="selectCategory(this, 'ALL')">Барчаси</button>
+        <button class="chip" data-cat="uzbekistan" onclick="selectCategory(this, 'uzbekistan')">Ўзбекистон</button>
+        <button class="chip" data-cat="world" onclick="selectCategory(this, 'world')">Дунё</button>
+        <button class="chip" data-cat="local" onclick="selectCategory(this, 'local')">Халқ репортажи</button>
+      </div>
+    </section>
+
+    <!-- 4. ЯНГИЛИКЛАР ВА ЛЕНТА РЕКЛАМАЛАРИ -->
+    <section id="news-feed" class="feed-list">
+      <div class="loader">Юкланмоқда...</div>
+    </section>
+  </main>
+
+  <!-- РЕПОРТАЖЛАР САҲИФАСИ (3 МИНУТЛИК ВИДЕОЛАР) -->
+  <main id="page-reels" class="page">
+    <div class="section-head">
+      <h2>🎬 Халқ репортажлари (3 мин)</h2>
+    </div>
+    <div id="reels-feed" class="feed-list"></div>
+  </main>
+
+  <!-- ЯНГИ ОЧИЛГАН ОБЪЕКТЛАР САҲИФАСИ (ФАҚАТ ҲУДУД ФИЛЬТРИ) -->
+  <main id="page-objects" class="page">
+    <div class="section-head">
+      <h2>🏢 Янги очилган объектлар</h2>
+      <p class="sub-hint">Янги кафе, уй-жой, мактаб, боғча ва хизматлар</p>
+    </div>
+    <div class="filters-box">
+      <select id="objects-region-filter" class="region-select" onchange="loadNewObjects()">
+        <option value="ALL">🇺🇿 Бутун Ўзбекистон бўйлаб</option>
+        <option value="Тошкент ш.">Тошкент ш.</option>
+        <option value="Тошкент вил.">Тошкент вил.</option>
+        <option value="Зангиота">Зангиота тумани</option>
+        <option value="Қибрай">Қибрай тумани</option>
+        <option value="Янгийўл">Янгийўл тумани</option>
+        <option value="Самарқанд">Самарқанд</option>
+        <option value="Фарғона">Фарғона</option>
+        <option value="Андижон">Андижон</option>
+        <option value="Наманган">Наманган</option>
+        <option value="Бухоро">Бухоро</option>
+        <option value="Хоразм">Хоразм</option>
+        <option value="Қашқадарё">Қашқадарё</option>
+        <option value="Сурхондарё">Сурхондарё</option>
+        <option value="Жиззах">Жиззах</option>
+        <option value="Сирдарё">Сирдарё</option>
+        <option value="Навоий">Навоий</option>
+        <option value="Қорақалпоғистон">Қорақалпоғистон</option>
+      </select>
+    </div>
+    <div id="objects-feed" class="feed-list"></div>
+  </main>
+
+  <!-- ВИДЕО ЮКЛАШ САҲИФАСИ (ХАЛҚ РЕПОРТАЖИ - 3 МИНУТГАЧА) -->
+  <main id="page-upload" class="page">
+    <div class="section-head">
+      <h2>➕ Репортаж юбориш</h2>
+      <p class="sub-hint">Маҳаллангиздаги воқеаларни 3 минутгача видео қилиб юкланг (30 кун сақланади)</p>
+    </div>
+    <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
+      <label>Ҳудудни танланг:</label>
+      <select id="rep-region" required>
+        <option value="Тошкент ш.">Тошкент ш.</option>
+        <option value="Тошкент вил.">Тошкент вил.</option>
+        <option value="Зангиота">Зангиота тумани</option>
+        <option value="Қибрай">Қибрай тумани</option>
+        <option value="Янгийўл">Янгийўл тумани</option>
+        <option value="Самарқанд">Самарқанд</option>
+        <option value="Фарғона">Фарғона</option>
+        <option value="Андижон">Андижон</option>
+        <option value="Наманган">Наманган</option>
+        <option value="Бухоро">Бухоро</option>
+        <option value="Хоразм">Хоразм</option>
+        <option value="Қашқадарё">Қашқадарё</option>
+        <option value="Сурхондарё">Сурхондарё</option>
+        <option value="Жиззах">Жиззах</option>
+        <option value="Сирдарё">Сирдарё</option>
+        <option value="Навоий">Навоий</option>
+        <option value="Қорақалпоғистон">Қорақалпоғистон</option>
+      </select>
+
+      <label>Сарлавҳа:</label>
+      <input type="text" id="rep-title" placeholder="Масалан: Зангиотада янги йўл таъмирланмоқда" required />
+
+      <label>Қисқача изоҳ:</label>
+      <textarea id="rep-content" rows="3" placeholder="Воқеа ҳақида қисқача ёзинг..." required></textarea>
+
+      <label>Видео ҳаволаси ёки Телеграм медиа URL (3 мин гача):</label>
+      <input type="url" id="rep-media" placeholder="https://..." required />
+
+      <button type="submit" class="primary-btn">Юбориш</button>
+    </form>
+  </main>
+
+  <!-- БОЗОР & ҲОМИЙЛАР САҲИФАСИ -->
+  <main id="page-market" class="page">
+    <div class="section-head">
+      <h2>📊 Бозор нархлари & Ҳомийлар</h2>
+    </div>
+
+    <!-- Ҳомийлар блоки -->
+    <div class="sponsors-grid" id="sponsors-container"></div>
+
+    <!-- Кунлик бозор нархлари -->
+    <div class="market-card" id="market-prices-box"></div>
+  </main>
+
+  <!-- АДМИН ПАНЕЛЬ (ФАҚАТ АДМИН ID УЧУН КЎРИНАДИ) -->
+  <main id="page-admin" class="page">
+    <div class="section-head">
+      <h2>⚙️ Админ Бошқарув Панели</h2>
+    </div>
+
+    <!-- Обуначилар статистикаси -->
+    <div class="stats-row">
+      <div class="stat-box">
+        <span id="stat-users">0</span>
+        <small>Обуначилар</small>
+      </div>
+      <div class="stat-box">
+        <span id="stat-news">0</span>
+        <small>Янгиликлар</small>
+      </div>
+      <div class="stat-box">
+        <span id="stat-objects">0</span>
+        <small>Объектлар</small>
+      </div>
+    </div>
+
+    <!-- Админ ички бўлимлари -->
+    <div class="admin-tabs">
+      <button class="a-tab active" onclick="switchAdminTab('slides')">5 та Слайд</button>
+      <button class="a-tab" onclick="switchAdminTab('feedads')">Лента Реклама</button>
+      <button class="a-tab" onclick="switchAdminTab('objects')">Янги Объект (+)</button>
+      <button class="a-tab" onclick="switchAdminTab('market')">Бозор & Ҳомий</button>
+      <button class="a-tab" onclick="switchAdminTab('moderation')">Видео/Пост Ўчириш</button>
+    </div>
+
+    <!-- 1. 5 та Слайд бошқаруви -->
+    <div id="admin-tab-slides" class="admin-panel active">
+      <form class="card-form" onsubmit="saveTopSlide(event)">
+        <h3>Тепадаги 5 та слайдга реклама қўйиш</h3>
+        <label>Слайд ўрни (1 дан 5 гача):</label>
+        <select id="adm-slide-slot">
+          <option value="1">1-слайд (Бош ҳомий)</option>
+          <option value="2">2-слайд (Кун об-ҳавоси ҳомийси)</option>
+          <option value="3">3-слайд (Бозор нархлари ҳомийси)</option>
+          <option value="4">4-слайд (Ҳудудий реклама)</option>
+          <option value="5">5-слайд (Махсус таклиф)</option>
+        </select>
+        <label>Баннер расм URL:</label>
+        <input type="url" id="adm-slide-img" placeholder="https://..." required />
+        <label>Ўтиш ҳаволаси (Telegram/Сайт):</label>
+        <input type="url" id="adm-slide-link" placeholder="https://t.me/..." />
+        <label>Неча кун турсин (Муддати):</label>
+        <input type="number" id="adm-slide-days" value="7" min="1" required />
+        <button type="submit" class="primary-btn">Слайдни сақлаш</button>
+      </form>
+      <div id="adm-slides-list" class="admin-list"></div>
+    </div>
+
+    <!-- 2. Янгиликлар орасидаги реклама -->
+    <div id="admin-tab-feedads" class="admin-panel">
+      <form class="card-form" onsubmit="saveFeedAd(event)">
+        <h3>Лента орасига реклама қўшиш</h3>
+        <input type="text" id="adm-ad-title" placeholder="Реклама сарлавҳаси" required />
+        <textarea id="adm-ad-desc" rows="2" placeholder="Қисқача матн"></textarea>
+        <input type="url" id="adm-ad-img" placeholder="Расм URL" required />
+        <input type="url" id="adm-ad-link" placeholder="Ҳавола (https://...)" required />
+        <label>Неча кун турсин:</label>
+        <input type="number" id="adm-ad-days" value="7" min="1" required />
+        <button type="submit" class="primary-btn">Рекламани жойлаш</button>
+      </form>
+      <div id="adm-feedads-list" class="admin-list"></div>
+    </div>
+
+    <!-- 3. Янги очилган объект қўшиш (Фақат админ, пулли/муддатли) -->
+    <div id="admin-tab-objects" class="admin-panel">
+      <form class="card-form" onsubmit="saveNewObject(event)">
+        <h3>🏢 Янги объект юклаш (3 мин видеогача)</h3>
+        <label>Ҳудуд (Вилоят / Туман):</label>
+        <select id="adm-obj-region">
+          <option value="Тошкент ш.">Тошкент ш.</option>
+          <option value="Тошкент вил.">Тошкент вил.</option>
+          <option value="Зангиота">Зангиота тумани</option>
+          <option value="Қибрай">Қибрай тумани</option>
+          <option value="Янгийўл">Янгийўл тумани</option>
+          <option value="Самарқанд">Самарқанд</option>
+          <option value="Фарғона">Фарғона</option>
+          <option value="Андижон">Андижон</option>
+          <option value="Наманган">Наманган</option>
+          <option value="Бухоро">Бухоро</option>
+          <option value="Хоразм">Хоразм</option>
+          <option value="Қашқадарё">Қашқадарё</option>
+          <option value="Сурхондарё">Сурхондарё</option>
+          <option value="Жиззах">Жиззах</option>
+          <option value="Сирдарё">Сирдарё</option>
+          <option value="Навоий">Навоий</option>
+          <option value="Қорақалпоғистон">Қорақалпоғистон</option>
+        </select>
+        <input type="text" id="adm-obj-title" placeholder="Объект номи (Кафе, Уй-жой, Мактаб...)" required />
+        <textarea id="adm-obj-desc" rows="3" placeholder="Батафсил маълумот, нархлар, қулайликлар..." required></textarea>
+        <select id="adm-obj-type">
+          <option value="video">Видео (3 минутгача)</option>
+          <option value="image">Расм</option>
+        </select>
+        <input type="url" id="adm-obj-media" placeholder="Видео ёки расм URL (https://...)" required />
+        <input type="text" id="adm-obj-link" placeholder="Манзил ёки Telegram/Телефон ҳавола" />
+        <label>Тўланган муддат (Кун):</label>
+        <input type="number" id="adm-obj-days" value="30" min="1" required />
+        <button type="submit" class="primary-btn">Объектни жойлаш</button>
+      </form>
+      <div id="adm-objects-list" class="admin-list"></div>
+    </div>
+
+    <!-- 4. Бозор нархлари ва Ҳомийлар -->
+    <div id="admin-tab-market" class="admin-panel">
+      <form class="card-form" onsubmit="saveMarketAndSponsors(event)">
+        <h3>Бозор нархлари ва Ҳомий логотиплари</h3>
+        <label>Об-ҳаво ҳомийси логотип URL:</label>
+        <input type="url" id="adm-w-logo" placeholder="https://..." />
+        <label>Об-ҳаво ҳомийси ҳаволаси:</label>
+        <input type="url" id="adm-w-link" placeholder="https://..." />
+        <label>Бозор нархлари ҳомийси логотип URL:</label>
+        <input type="url" id="adm-m-logo" placeholder="https://..." />
+        <label>Бозор нархлари ҳомийси ҳаволаси:</label>
+        <input type="url" id="adm-m-link" placeholder="https://..." />
+        <hr />
+        <label>Гўшт нархи:</label>
+        <input type="text" id="adm-p-meat" value="85 000 - 95 000 сўм" />
+        <label>Ёғ нархи:</label>
+        <input type="text" id="adm-p-oil" value="18 000 - 22 000 сўм" />
+        <label>Картошка нархи:</label>
+        <input type="text" id="adm-p-potato" value="4 500 - 6 000 сўм" />
+        <label>Пиёз нархи:</label>
+        <input type="text" id="adm-p-onion" value="2 500 - 3 500 сўм" />
+        <button type="submit" class="primary-btn">Янгилаш</button>
+      </form>
+    </div>
+
+    <!-- 5. Одамлар юклаган видеолар ва янгиликларни ўчириш -->
+    <div id="admin-tab-moderation" class="admin-panel">
+      <h3>Барча янгиликлар ва юкланган видеолар</h3>
+      <div id="adm-news-list" class="admin-list"></div>
+    </div>
+  </main>
+
+  <!-- ПАСТКИ НАВИГАЦИЯ ПАНЕЛИ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" onclick="openPage('home', this)">
+      <span>🏠</span><small>Асосий</small>
+    </button>
+    <button class="nav-btn" onclick="openPage('reels', this)">
+      <span>🎬</span><small>Репортаж</small>
+    </button>
+    <button class="nav-btn" onclick="openPage('objects', this)">
+      <span>🏢</span><small>Объектлар</small>
+    </button>
+    <button class="nav-btn upload-highlight" onclick="openPage('upload', this)">
+      <span>➕</span><small>Юклаш</small>
+    </button>
+    <button class="nav-btn" onclick="openPage('market', this)">
+      <span>📊</span><small>Бозор</small>
+    </button>
+    <button class="nav-btn admin-only" id="nav-admin-btn" style="display:none;" onclick="openPage('admin', this)">
+      <span>⚙️</span><small>Админ</small>
+    </button>
+  </nav>
+
+  <script src="app.js"></script>
+</body>
+</html>
