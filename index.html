@@ -3,192 +3,195 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>Kun24 — Yangiliklar &amp; Reportajlar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=10" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
   <div class="app-shell">
-    <!-- TOP BAR -->
+    <!-- TOP HEADER -->
     <header class="topbar">
-      <div class="brand">
-        <span class="brand-dot"></span>
+      <div class="brand" onclick="goHomeTop()">
+        <span class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
+            <path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>
+          </svg>
+        </span>
         <span class="brand-name">KUN24</span>
       </div>
+
       <div class="widgets">
-        <span class="pill">$ 12 850</span>
-        <span class="pill">☀️ +14°C</span>
-        <button id="lang-toggle" class="lang-btn" type="button" onclick="cycleLanguage()">ЎЗБ</button>
+        <span class="pill" id="widget-usd" title="Markaziy bank USD kursi">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+          </svg>
+          <span id="usd-value">...</span>
+        </span>
+
+        <span class="pill" id="widget-weather" title="Toshkent ob-havosi">
+          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
+          </svg>
+          <span id="weather-value">...</span>
+        </span>
+
+        <button id="lang-toggle" class="lang-btn" type="button" onclick="toggleLanguage()">UZ</button>
       </div>
     </header>
 
     <!-- MAIN CONTENT -->
     <main class="main-content">
-      <!-- HOME PAGE -->
+      <!-- 1. ASOSIY SAHIFA -->
       <section id="page-home" class="page active">
+        <!-- 5 TA REKLAMA SLAYDERI -->
         <div class="slider-wrap">
           <div id="top-slider-track" class="slider-track"></div>
+          <button class="slider-arrow prev" type="button" onclick="moveSlide(-1)" aria-label="Oldingi">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <button class="slider-arrow next" type="button" onclick="moveSlide(1)" aria-label="Keyingi">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
           <div id="slider-dots" class="slider-dots"></div>
         </div>
 
+        <!-- HUDUD FILTRI -->
         <div class="filter-bar">
-          <select id="home-region-filter" class="select-box" onchange="loadNews()">
-            <option value="ALL">🇺🇿 Barcha hududlar</option>
-            <option value="Toshkent shahri">Toshkent shahri</option>
-            <option value="Toshkent viloyati">Toshkent viloyati</option>
-            <option value="Andijon">Andijon</option>
-            <option value="Buxoro">Buxoro</option>
-            <option value="Farg'ona">Farg'ona</option>
-            <option value="Jizzax">Jizzax</option>
-            <option value="Namangan">Namangan</option>
-            <option value="Navoiy">Navoiy</option>
-            <option value="Qashqadaryo">Qashqadaryo</option>
-            <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
-            <option value="Samarqand">Samarqand</option>
-            <option value="Sirdaryo">Sirdaryo</option>
-            <option value="Surxondaryo">Surxondaryo</option>
-            <option value="Xorazm">Xorazm</option>
-          </select>
+          <div class="select-wrap">
+            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <select id="home-region-filter" class="select-box" onchange="loadNews()"></select>
+          </div>
         </div>
 
-        <div class="chips">
-          <button class="chip active" type="button" onclick="selectCategory(this, 'ALL')">Barchasi</button>
-          <button class="chip" type="button" onclick="selectCategory(this, 'uzbekistan')">O'zbekiston</button>
-          <button class="chip" type="button" onclick="selectCategory(this, 'world')">Dunyo</button>
-          <button class="chip" type="button" onclick="selectCategory(this, 'local')">Xalq reportaj</button>
+        <!-- KATEGORIYA TUGMALARI -->
+        <div class="chips" id="category-chips">
+          <button class="chip active" data-cat="ALL" type="button" onclick="selectCategory(this, 'ALL')" data-i18n="cat_all">Barchasi</button>
+          <button class="chip" data-cat="uzbekistan" type="button" onclick="selectCategory(this, 'uzbekistan')" data-i18n="cat_uz">O'zbekiston</button>
+          <button class="chip" data-cat="world" type="button" onclick="selectCategory(this, 'world')" data-i18n="cat_world">Dunyo</button>
+          <button class="chip" data-cat="local" type="button" onclick="selectCategory(this, 'local')" data-i18n="cat_local">Xalq reportaj</button>
         </div>
 
+        <!-- YANGILIKLAR LENTASI -->
         <div id="news-feed" class="stack"></div>
       </section>
 
-      <!-- REELS PAGE -->
+      <!-- 2. REPORTAJ SAHIFASI -->
       <section id="page-reels" class="page">
         <div class="section-head">
-          <h2>🎬 Xalq reportajlari</h2>
-          <p>3 daqiqalik videolar (30 kun saqlanadi)</p>
+          <div class="title-row">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+            </svg>
+            <h2 data-i18n="reels_title">Xalq reportajlari</h2>
+          </div>
+          <p data-i18n="reels_sub">3 daqiqalik videolar (30 kun saqlanadi)</p>
         </div>
         <div id="reels-feed" class="stack"></div>
       </section>
 
-      <!-- NEW OBJECTS PAGE -->
+      <!-- 3. OBYEKTLAR SAHIFASI -->
       <section id="page-objects" class="page">
         <div class="section-head">
-          <h2>🏢 Yangi ochilgan obyektlar</h2>
-          <p>Hudud bo'yicha saralash</p>
+          <div class="title-row">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>
+            </svg>
+            <h2 data-i18n="obj_title">Yangi ochilgan obyektlar</h2>
+          </div>
+          <p data-i18n="obj_sub">Hudud bo'yicha saralash</p>
         </div>
         <div class="filter-bar">
-          <select id="objects-region-filter" class="select-box" onchange="loadNewObjects()">
-            <option value="ALL">🇺🇿 Barcha hududlar</option>
-            <option value="Toshkent shahri">Toshkent shahri</option>
-            <option value="Toshkent viloyati">Toshkent viloyati</option>
-            <option value="Andijon">Andijon</option>
-            <option value="Buxoro">Buxoro</option>
-            <option value="Farg'ona">Farg'ona</option>
-            <option value="Jizzax">Jizzax</option>
-            <option value="Namangan">Namangan</option>
-            <option value="Navoiy">Navoiy</option>
-            <option value="Qashqadaryo">Qashqadaryo</option>
-            <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
-            <option value="Samarqand">Samarqand</option>
-            <option value="Sirdaryo">Sirdaryo</option>
-            <option value="Surxondaryo">Surxondaryo</option>
-            <option value="Xorazm">Xorazm</option>
-          </select>
+          <div class="select-wrap">
+            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <select id="objects-region-filter" class="select-box" onchange="loadNewObjects()"></select>
+          </div>
         </div>
         <div id="objects-feed" class="stack"></div>
       </section>
 
-      <!-- SUBMIT REPORT PAGE -->
+      <!-- 4. YUKLASH SAHIFASI -->
       <section id="page-upload" class="page">
         <div class="section-head">
-          <h2>📹 Reportaj yuborish</h2>
-          <p>Hududingizdagi yangilik yoki muammo videosini yuboring</p>
+          <div class="title-row">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+            <h2 data-i18n="up_title">Reportaj yuborish</h2>
+          </div>
+          <p data-i18n="up_sub">Hududingizdagi yangilik yoki video reportajni yuboring</p>
         </div>
         <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
           <label class="field">
-            <span>Hudud</span>
-            <select id="rep-region" class="input" required>
-              <option value="Toshkent shahri">Toshkent shahri</option>
-              <option value="Toshkent viloyati">Toshkent viloyati</option>
-              <option value="Andijon">Andijon</option>
-              <option value="Buxoro">Buxoro</option>
-              <option value="Farg'ona">Farg'ona</option>
-              <option value="Jizzax">Jizzax</option>
-              <option value="Namangan">Namangan</option>
-              <option value="Navoiy">Navoiy</option>
-              <option value="Qashqadaryo">Qashqadaryo</option>
-              <option value="Qoraqalpog'iston">Qoraqalpog'iston</option>
-              <option value="Samarqand">Samarqand</option>
-              <option value="Sirdaryo">Sirdaryo</option>
-              <option value="Surxondaryo">Surxondaryo</option>
-              <option value="Xorazm">Xorazm</option>
-            </select>
+            <span data-i18n="lbl_region">Hudud</span>
+            <select id="rep-region" class="input" required></select>
           </label>
           <label class="field">
-            <span>Sarlavha</span>
-            <input id="rep-title" class="input" type="text" placeholder="Qisqa va aniq sarlavha" required />
+            <span data-i18n="lbl_title">Sarlavha</span>
+            <input id="rep-title" class="input" type="text" required />
           </label>
           <label class="field">
-            <span>Tavsif</span>
-            <textarea id="rep-content" class="input textarea" placeholder="Nima bo'ldi, qayerda va qachon?" required></textarea>
+            <span data-i18n="lbl_desc">Tavsif</span>
+            <textarea id="rep-content" class="input textarea" required></textarea>
           </label>
           <label class="field">
-            <span>Video havolasi (.mp4)</span>
+            <span data-i18n="lbl_video">Video havolasi (.mp4)</span>
             <input id="rep-media" class="input" type="url" placeholder="https://..." required />
           </label>
-          <button class="primary-btn" type="submit">Reportajni joylash</button>
+          <button class="primary-btn" type="submit" data-i18n="btn_submit_rep">Reportajni joylash</button>
         </form>
       </section>
 
-      <!-- MARKET & SPONSORS PAGE -->
-      <section id="page-market" class="page">
-        <div class="section-head">
-          <h2>📊 Bozor &amp; Homiylar</h2>
-          <p>Kunlik asosiy narxlar va hamkorlar</p>
-        </div>
-        <div id="sponsors-container" class="sponsors-grid"></div>
-        <div id="market-prices-box" class="glass-card"></div>
-      </section>
-
-      <!-- ADMIN PAGE -->
+      <!-- 5. ADMIN SAHIFASI (FAQAT 8495733514) -->
       <section id="page-admin" class="page">
         <div class="section-head">
-          <h2>⚙️ Admin panel</h2>
-          <p>Reklama, yangilik, obyekt va bozor boshqaruvi</p>
+          <div class="title-row">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+            <h2 data-i18n="adm_title">Admin panel</h2>
+          </div>
+          <p data-i18n="adm_sub">Yangiliklar, 5 ta slayd, lenta reklama va obyektlar</p>
         </div>
 
         <div class="stats-grid">
           <div class="stat-card">
             <span class="stat-num" id="stat-users">0</span>
-            <span class="stat-lbl">Foydalanuvchi</span>
+            <span class="stat-lbl" data-i18n="st_users">Foydalanuvchi</span>
           </div>
           <div class="stat-card">
             <span class="stat-num" id="stat-news">0</span>
-            <span class="stat-lbl">Yangilik</span>
+            <span class="stat-lbl" data-i18n="st_news">Yangilik</span>
           </div>
           <div class="stat-card">
             <span class="stat-num" id="stat-objects">0</span>
-            <span class="stat-lbl">Obyekt</span>
+            <span class="stat-lbl" data-i18n="st_obj">Obyekt</span>
           </div>
         </div>
 
         <div class="admin-tabs">
-          <button class="a-tab active" type="button" onclick="switchAdminTab(this, 'news')">Yangilik</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'slides')">5 Slayd</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'ads')">Lenta reklama</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'objects')">Obyektlar</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'market')">Bozor</button>
+          <button class="a-tab active" type="button" onclick="switchAdminTab(this, 'news')" data-i18n="tab_news">Yangilik</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'slides')" data-i18n="tab_slides">5 Slayd</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'ads')" data-i18n="tab_ads">Lenta reklama</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'objects')" data-i18n="tab_obj">Obyektlar</button>
         </div>
 
-        <!-- TAB: NEWS -->
+        <!-- TAB 1: YANGILIK -->
         <div id="admin-tab-news" class="admin-panel active">
           <form class="card-form" onsubmit="saveAdminNews(event)">
             <label class="field">
-              <span>Bo'lim</span>
+              <span data-i18n="lbl_cat">Bo'lim</span>
               <select id="adm-news-cat" class="input">
                 <option value="uzbekistan">O'zbekiston</option>
                 <option value="world">Dunyo</option>
@@ -196,27 +199,35 @@
               </select>
             </label>
             <label class="field">
-              <span>Hudud</span>
-              <input id="adm-news-region" class="input" type="text" value="Toshkent shahri" required />
+              <span data-i18n="lbl_region">Hudud</span>
+              <select id="adm-news-region" class="input"></select>
             </label>
             <label class="field">
-              <span>Sarlavha (UZ)</span>
+              <span>Sarlavha (O'zbekcha)</span>
               <input id="adm-news-title-uz" class="input" type="text" required />
             </label>
             <label class="field">
-              <span>Matn (UZ)</span>
+              <span>Заголовок (Русский)</span>
+              <input id="adm-news-title-ru" class="input" type="text" />
+            </label>
+            <label class="field">
+              <span>Matn (O'zbekcha)</span>
               <textarea id="adm-news-content-uz" class="input textarea" required></textarea>
             </label>
             <label class="field">
-              <span>Rasm yoki video URL (ixtiyoriy)</span>
+              <span>Текст (Русский)</span>
+              <textarea id="adm-news-content-ru" class="input textarea"></textarea>
+            </label>
+            <label class="field">
+              <span>Rasm yoki video URL (.jpg, .png, .mp4)</span>
               <input id="adm-news-media" class="input" type="url" placeholder="https://..." />
             </label>
-            <button class="primary-btn" type="submit">Yangilikni chiqarish</button>
+            <button class="primary-btn" type="submit" data-i18n="btn_pub_news">Yangilikni chiqarish</button>
           </form>
           <div id="adm-news-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB: SLIDES -->
+        <!-- TAB 2: 5 SLAYD -->
         <div id="admin-tab-slides" class="admin-panel">
           <form class="card-form" onsubmit="saveTopSlide(event)">
             <label class="field">
@@ -231,22 +242,22 @@
             </label>
             <label class="field">
               <span>Rasm URL</span>
-              <input id="adm-slide-img" class="input" type="url" required />
+              <input id="adm-slide-img" class="input" type="url" placeholder="https://..." required />
             </label>
             <label class="field">
-              <span>Havola URL</span>
-              <input id="adm-slide-link" class="input" type="url" />
+              <span>Havola URL (bosilganda ochiladi)</span>
+              <input id="adm-slide-link" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
-              <span>Necha kun tursin?</span>
+              <span>Muddati (kun)</span>
               <input id="adm-slide-days" class="input" type="number" value="7" min="1" required />
             </label>
-            <button class="primary-btn" type="submit">Slaydni saqlash</button>
+            <button class="primary-btn" type="submit" data-i18n="btn_save_slide">Slaydni saqlash</button>
           </form>
           <div id="adm-slides-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB: FEED ADS -->
+        <!-- TAB 3: LENTA REKLAMA -->
         <div id="admin-tab-ads" class="admin-panel">
           <form class="card-form" onsubmit="saveFeedAd(event)">
             <label class="field">
@@ -259,27 +270,27 @@
             </label>
             <label class="field">
               <span>Rasm URL</span>
-              <input id="adm-ad-img" class="input" type="url" />
+              <input id="adm-ad-img" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
               <span>Havola URL</span>
-              <input id="adm-ad-link" class="input" type="url" />
+              <input id="adm-ad-link" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
               <span>Muddati (kun)</span>
               <input id="adm-ad-days" class="input" type="number" value="7" min="1" required />
             </label>
-            <button class="primary-btn" type="submit">Lenta reklama qo'shish</button>
+            <button class="primary-btn" type="submit" data-i18n="btn_add_ad">Lenta reklama qo'shish</button>
           </form>
           <div id="adm-feedads-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB: OBJECTS -->
+        <!-- TAB 4: OBYEKTLAR -->
         <div id="admin-tab-objects" class="admin-panel">
           <form class="card-form" onsubmit="saveNewObject(event)">
             <label class="field">
               <span>Hudud</span>
-              <input id="adm-obj-region" class="input" type="text" value="Toshkent shahri" required />
+              <select id="adm-obj-region" class="input"></select>
             </label>
             <label class="field">
               <span>Obyekt nomi</span>
@@ -298,7 +309,7 @@
             </label>
             <label class="field">
               <span>Media URL</span>
-              <input id="adm-obj-media" class="input" type="url" required />
+              <input id="adm-obj-media" class="input" type="url" placeholder="https://..." required />
             </label>
             <label class="field">
               <span>Manzil yoki havola</span>
@@ -308,81 +319,52 @@
               <span>Muddati (kun)</span>
               <input id="adm-obj-days" class="input" type="number" value="30" min="1" required />
             </label>
-            <button class="primary-btn" type="submit">Obyektni joylash</button>
+            <button class="primary-btn" type="submit" data-i18n="btn_add_obj">Obyektni joylash</button>
           </form>
           <div id="adm-objects-list" class="stack mt-16"></div>
-        </div>
-
-        <!-- TAB: MARKET -->
-        <div id="admin-tab-market" class="admin-panel">
-          <form class="card-form" onsubmit="saveMarketAndSponsors(event)">
-            <label class="field">
-              <span>Ob-havo homiy logo URL</span>
-              <input id="adm-w-logo" class="input" type="url" />
-            </label>
-            <label class="field">
-              <span>Ob-havo homiy havola</span>
-              <input id="adm-w-link" class="input" type="url" />
-            </label>
-            <label class="field">
-              <span>Bozor homiy logo URL</span>
-              <input id="adm-m-logo" class="input" type="url" />
-            </label>
-            <label class="field">
-              <span>Bozor homiy havola</span>
-              <input id="adm-m-link" class="input" type="url" />
-            </label>
-            <label class="field">
-              <span>Go'sht narxi</span>
-              <input id="adm-p-meat" class="input" type="text" value="85 000 so'm" required />
-            </label>
-            <label class="field">
-              <span>Yog' narxi</span>
-              <input id="adm-p-oil" class="input" type="text" value="18 000 so'm" required />
-            </label>
-            <label class="field">
-              <span>Kartoshka narxi</span>
-              <input id="adm-p-potato" class="input" type="text" value="5 500 so'm" required />
-            </label>
-            <label class="field">
-              <span>Piyoz narxi</span>
-              <input id="adm-p-onion" class="input" type="text" value="4 000 so'm" required />
-            </label>
-            <button class="primary-btn" type="submit">Bozor &amp; Homiylarni saqlash</button>
-          </form>
         </div>
       </section>
     </main>
 
-    <!-- BOTTOM NAVIGATION -->
+    <!-- BOTTOM NAVIGATION (5 TA TUGMA: ASOSIY, REPORTAJ, OBYEKTLAR, YUKLASH, ADMIN) -->
     <nav class="bottom-nav">
-      <button class="nav-btn active" type="button" onclick="openPage('home', this)">
-        <span class="nav-ico">🏠</span>
-        <span>Asosiy</span>
+      <button class="nav-btn active" data-page="home" type="button" onclick="openPage('home', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+        </svg>
+        <span data-i18n="nav_home">Asosiy</span>
       </button>
-      <button class="nav-btn" type="button" onclick="openPage('reels', this)">
-        <span class="nav-ico">🎬</span>
-        <span>Reportaj</span>
+
+      <button class="nav-btn" data-page="reels" type="button" onclick="openPage('reels', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
+        </svg>
+        <span data-i18n="nav_reels">Reportaj</span>
       </button>
-      <button class="nav-btn" type="button" onclick="openPage('objects', this)">
-        <span class="nav-ico">🏢</span>
-        <span>Obyektlar</span>
+
+      <button class="nav-btn" data-page="objects" type="button" onclick="openPage('objects', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 10h.01"/><path d="M16 10h.01"/>
+        </svg>
+        <span data-i18n="nav_obj">Obyektlar</span>
       </button>
-      <button class="nav-btn" type="button" onclick="openPage('upload', this)">
-        <span class="nav-ico">➕</span>
-        <span>Yuklash</span>
+
+      <button class="nav-btn" data-page="upload" type="button" onclick="openPage('upload', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
+        </svg>
+        <span data-i18n="nav_upload">Yuklash</span>
       </button>
-      <button class="nav-btn" type="button" onclick="openPage('market', this)">
-        <span class="nav-ico">📊</span>
-        <span>Bozor</span>
-      </button>
-      <button id="nav-admin-btn" class="nav-btn admin-only" type="button" style="display:none;" onclick="openPage('admin', this)">
-        <span class="nav-ico">⚙️</span>
-        <span>Admin</span>
+
+      <button id="nav-admin-btn" class="nav-btn" data-page="admin" type="button" style="display:none;" onclick="openPage('admin', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span data-i18n="nav_admin">Admin</span>
       </button>
     </nav>
   </div>
 
-  <script src="app.js"></script>
+  <script src="app.js?v=10"></script>
 </body>
 </html>
