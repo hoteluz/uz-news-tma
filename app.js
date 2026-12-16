@@ -10,17 +10,213 @@ if (tg) {
   tg.expand();
 }
 
-let currentLang = "uz"; // 'uz' | 'lat' | 'ru'
+let currentLang = "uz"; // 'uz' | 'ru'
 let currentCategory = "ALL";
 let currentUser = null;
+let slideIndex = 0;
+let slideCount = 1;
+let slideAutoTimer = null;
+
+const REGIONS = [
+  { val: "Toshkent shahri", uz: "Toshkent shahri", ru: "г. Ташкент" },
+  { val: "Toshkent viloyati", uz: "Toshkent viloyati", ru: "Ташкентская область" },
+  { val: "Andijon", uz: "Andijon", ru: "Андижан" },
+  { val: "Buxoro", uz: "Buxoro", ru: "Бухара" },
+  { val: "Farg'ona", uz: "Farg'ona", ru: "Фергана" },
+  { val: "Jizzax", uz: "Jizzax", ru: "Джизак" },
+  { val: "Namangan", uz: "Namangan", ru: "Наманган" },
+  { val: "Navoiy", uz: "Navoiy", ru: "Навои" },
+  { val: "Qashqadaryo", uz: "Qashqadaryo", ru: "Кашкадарья" },
+  { val: "Qoraqalpog'iston", uz: "Qoraqalpog'iston", ru: "Каракалпакстан" },
+  { val: "Samarqand", uz: "Samarqand", ru: "Самарканд" },
+  { val: "Sirdaryo", uz: "Sirdaryo", ru: "Сырдарья" },
+  { val: "Surxondaryo", uz: "Surxondaryo", ru: "Сурхандарья" },
+  { val: "Xorazm", uz: "Xorazm", ru: "Хорезм" }
+];
+
+const I18N = {
+  uz: {
+    all_regions: "Barcha hududlar",
+    cat_all: "Barchasi",
+    cat_uz: "O'zbekiston",
+    cat_world: "Dunyo",
+    cat_local: "Xalq reportaj",
+    reels_title: "Xalq reportajlari",
+    reels_sub: "3 daqiqalik videolar (30 kun saqlanadi)",
+    obj_title: "Yangi ochilgan obyektlar",
+    obj_sub: "Hudud bo'yicha saralash",
+    up_title: "Reportaj yuborish",
+    up_sub: "Hududingizdagi yangilik yoki video reportajni yuboring",
+    lbl_region: "Hudud",
+    lbl_title: "Sarlavha",
+    lbl_desc: "Tavsif",
+    lbl_video: "Video havolasi (.mp4)",
+    btn_submit_rep: "Reportajni joylash",
+    adm_title: "Admin panel",
+    adm_sub: "Yangiliklar, 5 ta slayd, lenta reklama va obyektlar",
+    st_users: "Foydalanuvchi",
+    st_news: "Yangilik",
+    st_obj: "Obyekt",
+    tab_news: "Yangilik",
+    tab_slides: "5 Slayd",
+    tab_ads: "Lenta reklama",
+    tab_obj: "Obyektlar",
+    lbl_cat: "Bo'lim",
+    btn_pub_news: "Yangilikni chiqarish",
+    btn_save_slide: "Slaydni saqlash",
+    btn_add_ad: "Lenta reklama qo'shish",
+    btn_add_obj: "Obyektni joylash",
+    nav_home: "Asosiy",
+    nav_reels: "Reportaj",
+    nav_obj: "Obyektlar",
+    nav_upload: "Yuklash",
+    nav_admin: "Admin",
+    loading: "Yuklanmoqda...",
+    empty_news: "Hozircha yangiliklar yo'q",
+    empty_reels: "Hozircha xalq reportajlari yo'q",
+    empty_obj: "Bu hududda yangi obyektlar yo'q",
+    ad_badge: "Reklama",
+    details_btn: "Batafsil",
+    delete_btn: "O'chirish",
+    days_30: "30 kun saqlanadi",
+    new_obj_badge: "Yangi obyekt"
+  },
+  ru: {
+    all_regions: "Все регионы",
+    cat_all: "Все",
+    cat_uz: "Узбекистан",
+    cat_world: "Мир",
+    cat_local: "Народный репортаж",
+    reels_title: "Народные репортажи",
+    reels_sub: "Видео до 3 минут (хранятся 30 дней)",
+    obj_title: "Новые объекты",
+    obj_sub: "Фильтр по регионам",
+    up_title: "Отправить репортаж",
+    up_sub: "Отправьте новость или видеорепортаж из вашего региона",
+    lbl_region: "Регион",
+    lbl_title: "Заголовок",
+    lbl_desc: "Описание",
+    lbl_video: "Ссылка на видео (.mp4)",
+    btn_submit_rep: "Опубликовать репортаж",
+    adm_title: "Админ панель",
+    adm_sub: "Новости, 5 слайдов, реклама в ленте и объекты",
+    st_users: "Пользователи",
+    st_news: "Новости",
+    st_obj: "Объекты",
+    tab_news: "Новости",
+    tab_slides: "5 Слайдов",
+    tab_ads: "Реклама в ленте",
+    tab_obj: "Объекты",
+    lbl_cat: "Раздел",
+    btn_pub_news: "Опубликовать новость",
+    btn_save_slide: "Сохранить слайд",
+    btn_add_ad: "Добавить рекламу",
+    btn_add_obj: "Добавить объект",
+    nav_home: "Главная",
+    nav_reels: "Репортаж",
+    nav_obj: "Объекты",
+    nav_upload: "Загрузить",
+    nav_admin: "Админ",
+    loading: "Загрузка...",
+    empty_news: "Пока новостей нет",
+    empty_reels: "Пока народных репортажей нет",
+    empty_obj: "В этом регионе новых объектов нет",
+    ad_badge: "Реклама",
+    details_btn: "Подробнее",
+    delete_btn: "Удалить",
+    days_30: "Хранится 30 дней",
+    new_obj_badge: "Новый объект"
+  }
+};
+
+function t(key) {
+  return I18N[currentLang]?.[key] || I18N.uz[key] || key;
+}
+
+function getRegionLabel(val) {
+  const found = REGIONS.find((r) => r.val === val);
+  return found ? found[currentLang] : val;
+}
 
 document.addEventListener("DOMContentLoaded", async () => {
+  populateRegionSelects();
   applyLanguageUI();
   await registerTelegramUser();
+  loadLiveWidgets();
   await loadTopSlides();
   await loadNews();
-  await loadMarketAndSponsors();
 });
+
+function populateRegionSelects() {
+  const filterIds = ["home-region-filter", "objects-region-filter"];
+  filterIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value || "ALL";
+    el.innerHTML =
+      `<option value="ALL">${t("all_regions")}</option>` +
+      REGIONS.map((r) => `<option value="${r.val}">${r[currentLang]}</option>`).join("");
+    el.value = prev;
+  });
+
+  const formIds = ["rep-region", "adm-news-region", "adm-obj-region"];
+  formIds.forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value || REGIONS[0].val;
+    el.innerHTML = REGIONS.map((r) => `<option value="${r.val}">${r[currentLang]}</option>`).join("");
+    el.value = prev;
+  });
+}
+
+function toggleLanguage() {
+  currentLang = currentLang === "uz" ? "ru" : "uz";
+  populateRegionSelects();
+  applyLanguageUI();
+  loadTopSlides();
+  loadNews();
+  loadReels();
+  loadNewObjects();
+}
+
+function applyLanguageUI() {
+  const langBtn = document.getElementById("lang-toggle");
+  if (langBtn) langBtn.textContent = currentLang === "uz" ? "UZ" : "RU";
+
+  document.querySelectorAll("[data-i18n]").forEach((el) => {
+    const key = el.getAttribute("data-i18n");
+    if (key) el.textContent = t(key);
+  });
+}
+
+async function loadLiveWidgets() {
+  // 1. Real USD kursi (Markaziy bank CBU API)
+  try {
+    const res = await fetch("https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/");
+    const json = await res.json();
+    if (Array.isArray(json) && json[0]?.Rate) {
+      const rate = Math.round(Number(json[0].Rate)).toLocaleString("ru-RU");
+      document.getElementById("usd-value").textContent = rate;
+    }
+  } catch (e) {
+    document.getElementById("usd-value").textContent = "—";
+  }
+
+  // 2. Real Toshkent ob-havosi (Open-Meteo API)
+  try {
+    const wRes = await fetch(
+      "https://api.open-meteo.com/v1/forecast?latitude=41.2995&longitude=69.2401&current_weather=true"
+    );
+    const wJson = await wRes.json();
+    if (wJson?.current_weather?.temperature !== undefined) {
+      const temp = Math.round(wJson.current_weather.temperature);
+      const sign = temp > 0 ? `+${temp}` : `${temp}`;
+      document.getElementById("weather-value").textContent = `${sign}°C`;
+    }
+  } catch (e) {
+    document.getElementById("weather-value").textContent = "—";
+  }
+}
 
 async function registerTelegramUser() {
   const tgUser = tg?.initDataUnsafe?.user;
@@ -43,54 +239,18 @@ async function registerTelegramUser() {
       },
       { onConflict: "id" }
     );
-  } catch (err) {
-    console.error("User upsert:", err);
-  }
+  } catch (_) {}
 }
 
-function cycleLanguage() {
-  if (currentLang === "uz") currentLang = "lat";
-  else if (currentLang === "lat") currentLang = "ru";
-  else currentLang = "uz";
-
-  applyLanguageUI();
-  loadNews();
-  loadReels();
-  loadNewObjects();
-}
-
-function applyLanguageUI() {
-  const btn = document.getElementById("lang-toggle");
-  if (!btn) return;
-  if (currentLang === "uz") btn.textContent = "ЎЗБ";
-  else if (currentLang === "lat") btn.textContent = "LOT";
-  else btn.textContent = "РУС";
-}
-
-function toLatin(text = "") {
-  const map = {
-    "А":"A","Б":"B","В":"V","Г":"G","Д":"D","Е":"E","Ё":"Yo","Ж":"J","З":"Z","И":"I","Й":"Y",
-    "К":"K","Л":"L","М":"M","Н":"N","О":"O","П":"P","Р":"R","С":"S","Т":"T","У":"U","Ф":"F",
-    "Х":"X","Ц":"Ts","Ч":"Ch","Ш":"Sh","Щ":"Sh","Ъ":"","Ы":"I","Ь":"","Э":"E","Ю":"Yu","Я":"Ya",
-    "Ў":"O'","Қ":"Q","Ғ":"G'","Ҳ":"H",
-    "а":"a","б":"b","в":"v","г":"g","д":"d","е":"e","ё":"yo","ж":"j","з":"z","и":"i","й":"y",
-    "к":"k","л":"l","м":"m","н":"n","о":"o","п":"p","р":"r","с":"s","т":"t","у":"u","ф":"f",
-    "х":"x","ц":"ts","ч":"ch","ш":"sh","щ":"sh","ъ":"","ы":"i","ь":"","э":"e","ю":"yu","я":"ya",
-    "ў":"o'","қ":"q","ғ":"g'","ҳ":"h"
-  };
-  return text.split("").map((ch) => (map[ch] !== undefined ? map[ch] : ch)).join("");
-}
-
-function localizeText(uzText = "", ruText = "") {
-  if (currentLang === "ru" && ruText) return ruText;
-  if (currentLang === "lat") return toLatin(uzText);
-  return uzText;
+function goHomeTop() {
+  const homeNav = document.querySelector('.nav-btn[data-page="home"]');
+  openPage("home", homeNav);
+  window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function openPage(pageName, btnEl) {
   document.querySelectorAll(".page").forEach((p) => p.classList.remove("active"));
-  const target = document.getElementById(`page-${pageName}`);
-  if (target) target.classList.add("active");
+  document.getElementById(`page-${pageName}`)?.classList.add("active");
 
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
@@ -98,50 +258,78 @@ function openPage(pageName, btnEl) {
   if (pageName === "home") loadNews();
   if (pageName === "reels") loadReels();
   if (pageName === "objects") loadNewObjects();
-  if (pageName === "market") loadMarketAndSponsors();
   if (pageName === "admin") loadAdminDashboard();
 }
 
+/* 5 SLAYD (AVTOMATIK + TUGMA + SURISH) */
 async function loadTopSlides() {
   const track = document.getElementById("top-slider-track");
   const dots = document.getElementById("slider-dots");
   if (!track || !dots) return;
 
+  if (slideAutoTimer) clearInterval(slideAutoTimer);
+
   const nowIso = new Date().toISOString();
-  const { data, error } = await db
+  const { data } = await db
     .from("top_slides")
     .select("*")
     .gt("expires_at", nowIso)
     .order("slot_number", { ascending: true });
 
-  if (error || !data || data.length === 0) {
-    track.innerHTML = `
-      <div class="slide-item">
-        <img src="https://placehold.co/800x320/1d4ed8/ffffff?text=KUN24+%E2%80%A2+5+Reklama+Slaydi" alt="Slide" />
-        <span class="slide-badge">Reklama</span>
-      </div>`;
-    dots.innerHTML = `<span class="dot active"></span>`;
-    return;
-  }
+  const slides =
+    data && data.length > 0
+      ? data
+      : [
+          {
+            slot_number: 1,
+            image_url: "https://placehold.co/800x340/e0f2fe/0369a1?text=KUN24+%E2%80%A2+1-Slayd",
+            link_url: ""
+          },
+          {
+            slot_number: 2,
+            image_url: "https://placehold.co/800x340/eff6ff/1d4ed8?text=KUN24+%E2%80%A2+2-Slayd",
+            link_url: ""
+          },
+          {
+            slot_number: 3,
+            image_url: "https://placehold.co/800x340/f0f9ff/0284c7?text=KUN24+%E2%80%A2+3-Slayd",
+            link_url: ""
+          }
+        ];
 
-  track.innerHTML = data
+  slideCount = slides.length;
+  slideIndex = 0;
+
+  track.innerHTML = slides
     .map(
       (s) => `
       <div class="slide-item" onclick="handleSlideClick(${s.slot_number}, '${s.link_url || ""}')">
         <img src="${s.image_url}" alt="Slide ${s.slot_number}" />
-        <span class="slide-badge">Reklama #${s.slot_number}</span>
+        <span class="slide-badge">${t("ad_badge")} #${s.slot_number}</span>
       </div>`
     )
     .join("");
 
-  dots.innerHTML = data
+  dots.innerHTML = slides
     .map((_, idx) => `<span class="dot ${idx === 0 ? "active" : ""}"></span>`)
     .join("");
 
   track.onscroll = () => {
     const activeIdx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
+    slideIndex = activeIdx;
     dots.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
   };
+
+  if (slideCount > 1) {
+    slideAutoTimer = setInterval(() => moveSlide(1), 4500);
+  }
+}
+
+function moveSlide(step) {
+  const track = document.getElementById("top-slider-track");
+  if (!track || slideCount <= 1) return;
+  slideIndex = (slideIndex + step + slideCount) % slideCount;
+  track.scrollTo({ left: slideIndex * track.clientWidth, behavior: "smooth" });
 }
 
 async function handleSlideClick(slotNumber, linkUrl) {
@@ -159,10 +347,15 @@ function selectCategory(el, cat) {
   loadNews();
 }
 
+function pickLocalized(uzVal = "", ruVal = "") {
+  if (currentLang === "ru" && ruVal && ruVal.trim()) return ruVal;
+  return uzVal;
+}
+
 async function loadNews() {
   const feed = document.getElementById("news-feed");
   if (!feed) return;
-  feed.innerHTML = `<div class="loader">Yuklanmoqda...</div>`;
+  feed.innerHTML = `<div class="loader">${t("loading")}</div>`;
 
   const region = document.getElementById("home-region-filter")?.value || "ALL";
   const nowIso = new Date().toISOString();
@@ -181,7 +374,7 @@ async function loadNews() {
 
   const { data: newsList, error } = await query;
   if (error) {
-    feed.innerHTML = `<div class="loader">Baza xatosi: ${error.message}</div>`;
+    feed.innerHTML = `<div class="loader">${error.message}</div>`;
     return;
   }
 
@@ -192,7 +385,7 @@ async function loadNews() {
     .gt("expires_at", nowIso);
 
   if (!newsList || newsList.length === 0) {
-    feed.innerHTML = `<div class="loader">Hozircha yangiliklar yo'q. Admin paneldan yangilik qo'shing.</div>`;
+    feed.innerHTML = `<div class="loader">${t("empty_news")}</div>`;
     return;
   }
 
@@ -200,8 +393,8 @@ async function loadNews() {
   let adIndex = 0;
 
   newsList.forEach((item, index) => {
-    const title = localizeText(item.title_uz, item.title_ru);
-    const content = localizeText(item.content_uz, item.content_ru);
+    const title = pickLocalized(item.title_uz, item.title_ru);
+    const content = pickLocalized(item.content_uz, item.content_ru);
     const mediaHtml = item.media_url
       ? item.media_type === "video"
         ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>`
@@ -213,7 +406,7 @@ async function loadNews() {
         ${mediaHtml}
         <div class="news-body">
           <div class="news-meta">
-            <span class="tag-badge">${item.region || "Umumiy"}</span>
+            <span class="tag-badge">${getRegionLabel(item.region)}</span>
             <span>${new Date(item.created_at).toLocaleDateString()}</span>
           </div>
           <h3 class="news-title">${title}</h3>
@@ -226,11 +419,11 @@ async function loadNews() {
       adIndex++;
       html += `
         <div class="ad-card">
-          <span class="ad-label">Reklama</span>
+          <span class="ad-label">${t("ad_badge")}</span>
           ${ad.image_url ? `<img class="news-media" src="${ad.image_url}" alt="${ad.title}" style="margin-bottom:10px;border-radius:12px;" />` : ""}
           <h4 class="news-title">${ad.title}</h4>
           <p class="news-text">${ad.description || ""}</p>
-          ${ad.link_url ? `<a class="obj-link-btn" href="${ad.link_url}" target="_blank">${ad.button_text || "Batafsil"}</a>` : ""}
+          ${ad.link_url ? `<a class="obj-link-btn" href="${ad.link_url}" target="_blank">${t("details_btn")}</a>` : ""}
         </div>`;
     }
   });
@@ -241,7 +434,7 @@ async function loadNews() {
 async function loadReels() {
   const container = document.getElementById("reels-feed");
   if (!container) return;
-  container.innerHTML = `<div class="loader">Yuklanmoqda...</div>`;
+  container.innerHTML = `<div class="loader">${t("loading")}</div>`;
 
   const nowIso = new Date().toISOString();
   const { data, error } = await db
@@ -253,26 +446,26 @@ async function loadReels() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    container.innerHTML = `<div class="loader">Xatolik: ${error.message}</div>`;
+    container.innerHTML = `<div class="loader">${error.message}</div>`;
     return;
   }
 
   if (!data || data.length === 0) {
-    container.innerHTML = `<div class="loader">Hozircha xalq reportajlari yo'q</div>`;
+    container.innerHTML = `<div class="loader">${t("empty_reels")}</div>`;
     return;
   }
 
   container.innerHTML = data
     .map((item) => {
-      const title = localizeText(item.title_uz, item.title_ru);
-      const content = localizeText(item.content_uz, item.content_ru);
+      const title = pickLocalized(item.title_uz, item.title_ru);
+      const content = pickLocalized(item.content_uz, item.content_ru);
       return `
         <article class="news-card">
           ${item.media_url ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>` : ""}
           <div class="news-body">
             <div class="news-meta">
-              <span class="tag-badge">${item.region}</span>
-              <span>30 kun saqlanadi</span>
+              <span class="tag-badge">${getRegionLabel(item.region)}</span>
+              <span>${t("days_30")}</span>
             </div>
             <h3 class="news-title">${title}</h3>
             <p class="news-text">${content}</p>
@@ -285,7 +478,7 @@ async function loadReels() {
 async function loadNewObjects() {
   const container = document.getElementById("objects-feed");
   if (!container) return;
-  container.innerHTML = `<div class="loader">Yuklanmoqda...</div>`;
+  container.innerHTML = `<div class="loader">${t("loading")}</div>`;
 
   const region = document.getElementById("objects-region-filter")?.value || "ALL";
   const nowIso = new Date().toISOString();
@@ -301,12 +494,12 @@ async function loadNewObjects() {
 
   const { data, error } = await query;
   if (error) {
-    container.innerHTML = `<div class="loader">Xatolik: ${error.message}</div>`;
+    container.innerHTML = `<div class="loader">${error.message}</div>`;
     return;
   }
 
   if (!data || data.length === 0) {
-    container.innerHTML = `<div class="loader">Bu hududda yangi obyektlar yo'q</div>`;
+    container.innerHTML = `<div class="loader">${t("empty_obj")}</div>`;
     return;
   }
 
@@ -320,8 +513,8 @@ async function loadNewObjects() {
 
       const linkBtn = obj.address_or_link
         ? obj.address_or_link.startsWith("http")
-          ? `<a class="obj-link-btn" href="${obj.address_or_link}" target="_blank">Bog'lanish / Manzil</a>`
-          : `<div style="margin-top:8px;font-size:13px;font-weight:700;">📍 ${obj.address_or_link}</div>`
+          ? `<a class="obj-link-btn" href="${obj.address_or_link}" target="_blank">${t("details_btn")}</a>`
+          : `<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--accent-strong);">${obj.address_or_link}</div>`
         : "";
 
       return `
@@ -329,11 +522,11 @@ async function loadNewObjects() {
           ${mediaHtml}
           <div class="news-body">
             <div class="news-meta">
-              <span class="tag-badge">🏢 ${obj.region}</span>
-              <span>Yangi obyekt</span>
+              <span class="tag-badge">${getRegionLabel(obj.region)}</span>
+              <span>${t("new_obj_badge")}</span>
             </div>
-            <h3 class="news-title">${localizeText(obj.title)}</h3>
-            <p class="news-text">${localizeText(obj.description)}</p>
+            <h3 class="news-title">${obj.title}</h3>
+            <p class="news-text">${obj.description}</p>
             ${linkBtn}
           </div>
         </article>`;
@@ -359,40 +552,15 @@ async function submitUserReport(e) {
     is_approved: true
   });
 
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Reportaj joylandi!");
+  if (error) return alert(error.message);
   e.target.reset();
-  openPage("reels", document.querySelectorAll(".nav-btn")[1]);
+  const reelsNav = document.querySelector('.nav-btn[data-page="reels"]');
+  openPage("reels", reelsNav);
 }
 
-async function loadMarketAndSponsors() {
-  const sponsorsBox = document.getElementById("sponsors-container");
-  const pricesBox = document.getElementById("market-prices-box");
-  if (!sponsorsBox || !pricesBox) return;
-
-  const { data } = await db.from("market_and_sponsors").select("*").eq("id", 1).single();
-  if (!data) return;
-
-  sponsorsBox.innerHTML = `
-    <a class="sponsor-box" href="${data.weather_sponsor_link || "#"}" target="_blank">
-      <img src="${data.weather_sponsor_logo || "https://placehold.co/240x80/e2e8f0/0f172a?text=Ob-havo+Homiyi"}" alt="Weather sponsor" />
-      <small>Ob-havo homiysi</small>
-    </a>
-    <a class="sponsor-box" href="${data.market_sponsor_link || "#"}" target="_blank">
-      <img src="${data.market_sponsor_logo || "https://placehold.co/240x80/e2e8f0/0f172a?text=Bozor+Homiyi"}" alt="Market sponsor" />
-      <small>Bozor homiysi</small>
-    </a>`;
-
-  pricesBox.innerHTML = `
-    <h3 style="margin-bottom:10px;font-size:16px;font-weight:800;">🛒 Kunlik asosiy narxlar</h3>
-    <div class="price-row"><span>🥩 Go'sht</span><strong>${data.meat_price}</strong></div>
-    <div class="price-row"><span>🌻 Yog'</span><strong>${data.oil_price}</strong></div>
-    <div class="price-row"><span>🥔 Kartoshka</span><strong>${data.potato_price}</strong></div>
-    <div class="price-row"><span>🧅 Piyoz</span><strong>${data.onion_price}</strong></div>`;
-}
-
+/* ADMIN */
 function switchAdminTab(btnEl, tabName) {
-  document.querySelectorAll(".a-tab").forEach((t) => t.classList.remove("active"));
+  document.querySelectorAll(".a-tab").forEach((tab) => tab.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
 
   document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("active"));
@@ -420,7 +588,7 @@ async function loadAdminLists() {
       (s) => `
       <div class="admin-item">
         <span>Slayd #${s.slot_number} (${new Date(s.expires_at).toLocaleDateString()})</span>
-        <button class="del-btn" onclick="deleteRow('top_slides', 'slot_number', ${s.slot_number})">O'chirish</button>
+        <button class="del-btn" onclick="deleteRow('top_slides', 'slot_number', ${s.slot_number})">${t("delete_btn")}</button>
       </div>`
     )
     .join("");
@@ -431,7 +599,7 @@ async function loadAdminLists() {
       (a) => `
       <div class="admin-item">
         <span>${a.title}</span>
-        <button class="del-btn" onclick="deleteRow('feed_ads', 'id', '${a.id}')">O'chirish</button>
+        <button class="del-btn" onclick="deleteRow('feed_ads', 'id', '${a.id}')">${t("delete_btn")}</button>
       </div>`
     )
     .join("");
@@ -441,8 +609,8 @@ async function loadAdminLists() {
     .map(
       (o) => `
       <div class="admin-item">
-        <span>[${o.region}] ${o.title}</span>
-        <button class="del-btn" onclick="deleteRow('new_objects', 'id', '${o.id}')">O'chirish</button>
+        <span>[${getRegionLabel(o.region)}] ${o.title}</span>
+        <button class="del-btn" onclick="deleteRow('new_objects', 'id', '${o.id}')">${t("delete_btn")}</button>
       </div>`
     )
     .join("");
@@ -452,8 +620,8 @@ async function loadAdminLists() {
     .map(
       (n) => `
       <div class="admin-item">
-        <span>${n.title_uz}</span>
-        <button class="del-btn" onclick="deleteRow('news', 'id', '${n.id}')">O'chirish</button>
+        <span>${pickLocalized(n.title_uz, n.title_ru)}</span>
+        <button class="del-btn" onclick="deleteRow('news', 'id', '${n.id}')">${t("delete_btn")}</button>
       </div>`
     )
     .join("");
@@ -462,9 +630,11 @@ async function loadAdminLists() {
 async function saveAdminNews(e) {
   e.preventDefault();
   const category = document.getElementById("adm-news-cat").value;
-  const region = document.getElementById("adm-news-region").value.trim();
+  const region = document.getElementById("adm-news-region").value;
   const titleUz = document.getElementById("adm-news-title-uz").value.trim();
+  const titleRu = document.getElementById("adm-news-title-ru").value.trim();
   const contentUz = document.getElementById("adm-news-content-uz").value.trim();
+  const contentRu = document.getElementById("adm-news-content-ru").value.trim();
   const mediaUrl = document.getElementById("adm-news-media").value.trim();
   const mediaType = /\.(mp4|mov|webm)$/i.test(mediaUrl) ? "video" : "image";
 
@@ -472,16 +642,18 @@ async function saveAdminNews(e) {
     category,
     region,
     title_uz: titleUz,
+    title_ru: titleRu,
     content_uz: contentUz,
+    content_ru: contentRu,
     media_url: mediaUrl,
     media_type: mediaUrl ? mediaType : null,
     author_id: ADMIN_TELEGRAM_ID,
     is_approved: true
   });
 
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Yangilik joylandi!");
+  if (error) return alert(error.message);
   e.target.reset();
+  populateRegionSelects();
   loadAdminDashboard();
   loadNews();
 }
@@ -501,8 +673,8 @@ async function saveTopSlide(e) {
     expires_at: expiresAt
   });
 
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Slayd saqlandi!");
+  if (error) return alert(error.message);
+  e.target.reset();
   loadTopSlides();
   loadAdminLists();
 }
@@ -524,15 +696,14 @@ async function saveFeedAd(e) {
     expires_at: expiresAt
   });
 
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Reklama qo'shildi!");
+  if (error) return alert(error.message);
   e.target.reset();
   loadAdminLists();
 }
 
 async function saveNewObject(e) {
   e.preventDefault();
-  const region = document.getElementById("adm-obj-region").value.trim();
+  const region = document.getElementById("adm-obj-region").value;
   const title = document.getElementById("adm-obj-title").value.trim();
   const desc = document.getElementById("adm-obj-desc").value.trim();
   const type = document.getElementById("adm-obj-type").value;
@@ -552,36 +723,16 @@ async function saveNewObject(e) {
     expires_at: expiresAt
   });
 
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Obyekt joylandi!");
+  if (error) return alert(error.message);
   e.target.reset();
+  populateRegionSelects();
   loadAdminDashboard();
-}
-
-async function saveMarketAndSponsors(e) {
-  e.preventDefault();
-  const payload = {
-    id: 1,
-    weather_sponsor_logo: document.getElementById("adm-w-logo").value.trim() || null,
-    weather_sponsor_link: document.getElementById("adm-w-link").value.trim() || null,
-    market_sponsor_logo: document.getElementById("adm-m-logo").value.trim() || null,
-    market_sponsor_link: document.getElementById("adm-m-link").value.trim() || null,
-    meat_price: document.getElementById("adm-p-meat").value.trim(),
-    oil_price: document.getElementById("adm-p-oil").value.trim(),
-    potato_price: document.getElementById("adm-p-potato").value.trim(),
-    onion_price: document.getElementById("adm-p-onion").value.trim(),
-    updated_at: new Date().toISOString()
-  };
-
-  const { error } = await db.from("market_and_sponsors").upsert(payload);
-  if (error) return alert("Xatolik: " + error.message);
-  alert("Bozor va homiylar yangilandi!");
-  loadMarketAndSponsors();
 }
 
 async function deleteRow(tableName, column, value) {
   if (!confirm("Rostdan ham o'chirmoqchimisiz?")) return;
   const { error } = await db.from(tableName).delete().eq(column, value);
-  if (error) return alert("O'chirishda xatolik: " + error.message);
+  if (error) return alert(error.message);
   loadAdminDashboard();
+  loadTopSlides();
 }
