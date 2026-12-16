@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=10" />
+  <link rel="stylesheet" href="style.css?v=11" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -43,7 +43,11 @@
           <span id="weather-value">...</span>
         </span>
 
-        <button id="lang-toggle" class="lang-btn" type="button" onclick="toggleLanguage()">UZ</button>
+        <!-- IKKI TILLI OCHIQ ALMASHTIRGICH (O'ZB / RUS) -->
+        <div class="lang-switch" role="group" aria-label="Til tanlash">
+          <button id="btn-lang-uz" class="lang-opt active" type="button" onclick="setLanguage('uz')">ЎЗБ</button>
+          <button id="btn-lang-ru" class="lang-opt" type="button" onclick="setLanguage('ru')">РУС</button>
+        </div>
       </div>
     </header>
 
@@ -85,7 +89,7 @@
         <div id="news-feed" class="stack"></div>
       </section>
 
-      <!-- 2. REPORTAJ SAHIFASI -->
+      <!-- 2. REPORTAJ SAHIFASI (HUDUD FILTRI BILAN) -->
       <section id="page-reels" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -96,6 +100,16 @@
           </div>
           <p data-i18n="reels_sub">3 daqiqalik videolar (30 kun saqlanadi)</p>
         </div>
+
+        <div class="filter-bar">
+          <div class="select-wrap">
+            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
+            </svg>
+            <select id="reels-region-filter" class="select-box" onchange="loadReels()"></select>
+          </div>
+        </div>
+
         <div id="reels-feed" class="stack"></div>
       </section>
 
@@ -153,7 +167,7 @@
         </form>
       </section>
 
-      <!-- 5. ADMIN SAHIFASI (FAQAT 8495733514) -->
+      <!-- 5. ADMIN SAHIFASI -->
       <section id="page-admin" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -326,7 +340,7 @@
       </section>
     </main>
 
-    <!-- BOTTOM NAVIGATION (5 TA TUGMA: ASOSIY, REPORTAJ, OBYEKTLAR, YUKLASH, ADMIN) -->
+    <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav">
       <button class="nav-btn active" data-page="home" type="button" onclick="openPage('home', this)">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
@@ -365,6 +379,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=10"></script>
+  <script src="app.js?v=11"></script>
 </body>
 </html>
