@@ -115,7 +115,6 @@ body {
   flex-shrink: 0;
 }
 
-/* IKKI TILLI SWITCH (ЎЗБ | РУС) */
 .lang-switch {
   display: inline-flex;
   align-items: center;
@@ -135,7 +134,6 @@ body {
   padding: 4px 7px;
   border-radius: var(--r-pill);
   cursor: pointer;
-  transition: all 0.15s ease;
 }
 
 .lang-opt.active {
@@ -274,8 +272,11 @@ body {
   background: var(--accent);
 }
 
-/* SELECT & CHIPS */
-.filter-bar {
+/* ALOHIDA VILOYAT + SHAHAR/TUMAN FILTRLARI */
+.filter-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   margin-bottom: 12px;
 }
 
@@ -305,6 +306,10 @@ body {
   font-size: 14px;
   font-weight: 600;
   outline: none;
+}
+
+.select-box.no-ico {
+  padding-left: 14px;
 }
 
 .select-box:focus,
@@ -464,6 +469,12 @@ body {
   font-family: inherit;
   font-size: 14px;
   outline: none;
+}
+
+.file-input {
+  padding: 9px 11px;
+  font-size: 13px;
+  background: var(--surface-tint);
 }
 
 .textarea {
