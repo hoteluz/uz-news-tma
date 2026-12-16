@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=11" />
+  <link rel="stylesheet" href="style.css?v=12" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -43,7 +43,6 @@
           <span id="weather-value">...</span>
         </span>
 
-        <!-- IKKI TILLI OCHIQ ALMASHTIRGICH (O'ZB / RUS) -->
         <div class="lang-switch" role="group" aria-label="Til tanlash">
           <button id="btn-lang-uz" class="lang-opt active" type="button" onclick="setLanguage('uz')">ЎЗБ</button>
           <button id="btn-lang-ru" class="lang-opt" type="button" onclick="setLanguage('ru')">РУС</button>
@@ -55,7 +54,6 @@
     <main class="main-content">
       <!-- 1. ASOSIY SAHIFA -->
       <section id="page-home" class="page active">
-        <!-- 5 TA REKLAMA SLAYDERI -->
         <div class="slider-wrap">
           <div id="top-slider-track" class="slider-track"></div>
           <button class="slider-arrow prev" type="button" onclick="moveSlide(-1)" aria-label="Oldingi">
@@ -67,17 +65,19 @@
           <div id="slider-dots" class="slider-dots"></div>
         </div>
 
-        <!-- HUDUD FILTRI -->
-        <div class="filter-bar">
+        <!-- ALOHIDA VILOYAT VA SHAHAR/TUMAN FILTRI -->
+        <div class="filter-grid">
           <div class="select-wrap">
             <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
             </svg>
-            <select id="home-region-filter" class="select-box" onchange="loadNews()"></select>
+            <select id="home-region-filter" class="select-box" onchange="onRegionChange('home')"></select>
+          </div>
+          <div class="select-wrap" id="home-district-wrap" style="display:none;">
+            <select id="home-district-filter" class="select-box no-ico" onchange="loadNews()"></select>
           </div>
         </div>
 
-        <!-- KATEGORIYA TUGMALARI -->
         <div class="chips" id="category-chips">
           <button class="chip active" data-cat="ALL" type="button" onclick="selectCategory(this, 'ALL')" data-i18n="cat_all">Barchasi</button>
           <button class="chip" data-cat="uzbekistan" type="button" onclick="selectCategory(this, 'uzbekistan')" data-i18n="cat_uz">O'zbekiston</button>
@@ -85,11 +85,10 @@
           <button class="chip" data-cat="local" type="button" onclick="selectCategory(this, 'local')" data-i18n="cat_local">Xalq reportaj</button>
         </div>
 
-        <!-- YANGILIKLAR LENTASI -->
         <div id="news-feed" class="stack"></div>
       </section>
 
-      <!-- 2. REPORTAJ SAHIFASI (HUDUD FILTRI BILAN) -->
+      <!-- 2. REPORTAJ SAHIFASI (ALOHIDA VILOYAT + SHAHAR/TUMAN FILTRI) -->
       <section id="page-reels" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -101,19 +100,22 @@
           <p data-i18n="reels_sub">3 daqiqalik videolar (30 kun saqlanadi)</p>
         </div>
 
-        <div class="filter-bar">
+        <div class="filter-grid">
           <div class="select-wrap">
             <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
             </svg>
-            <select id="reels-region-filter" class="select-box" onchange="loadReels()"></select>
+            <select id="reels-region-filter" class="select-box" onchange="onRegionChange('reels')"></select>
+          </div>
+          <div class="select-wrap" id="reels-district-wrap" style="display:none;">
+            <select id="reels-district-filter" class="select-box no-ico" onchange="loadReels()"></select>
           </div>
         </div>
 
         <div id="reels-feed" class="stack"></div>
       </section>
 
-      <!-- 3. OBYEKTLAR SAHIFASI -->
+      <!-- 3. OBYEKTLAR SAHIFASI (ALOHIDA VILOYAT + SHAHAR/TUMAN FILTRI) -->
       <section id="page-objects" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -124,18 +126,23 @@
           </div>
           <p data-i18n="obj_sub">Hudud bo'yicha saralash</p>
         </div>
-        <div class="filter-bar">
+
+        <div class="filter-grid">
           <div class="select-wrap">
             <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
               <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
             </svg>
-            <select id="objects-region-filter" class="select-box" onchange="loadNewObjects()"></select>
+            <select id="objects-region-filter" class="select-box" onchange="onRegionChange('objects')"></select>
+          </div>
+          <div class="select-wrap" id="objects-district-wrap" style="display:none;">
+            <select id="objects-district-filter" class="select-box no-ico" onchange="loadNewObjects()"></select>
           </div>
         </div>
+
         <div id="objects-feed" class="stack"></div>
       </section>
 
-      <!-- 4. YUKLASH SAHIFASI -->
+      <!-- 4. YUKLASH SAHIFASI (FAYL TANLASH BILAN) -->
       <section id="page-upload" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -146,10 +153,15 @@
           </div>
           <p data-i18n="up_sub">Hududingizdagi yangilik yoki video reportajni yuboring</p>
         </div>
+
         <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
           <label class="field">
-            <span data-i18n="lbl_region">Hudud</span>
-            <select id="rep-region" class="input" required></select>
+            <span data-i18n="lbl_region">Viloyat / Hudud</span>
+            <select id="rep-region" class="input" onchange="onRegionChange('rep')" required></select>
+          </label>
+          <label class="field" id="rep-district-wrap" style="display:none;">
+            <span data-i18n="lbl_district">Shahar / Tuman</span>
+            <select id="rep-district" class="input"></select>
           </label>
           <label class="field">
             <span data-i18n="lbl_title">Sarlavha</span>
@@ -160,14 +172,14 @@
             <textarea id="rep-content" class="input textarea" required></textarea>
           </label>
           <label class="field">
-            <span data-i18n="lbl_video">Video havolasi (.mp4)</span>
-            <input id="rep-media" class="input" type="url" placeholder="https://..." required />
+            <span data-i18n="lbl_video_file">Video fayl tanlang (.mp4)</span>
+            <input id="rep-media-file" class="input file-input" type="file" accept="video/mp4,video/*" required />
           </label>
           <button class="primary-btn" type="submit" data-i18n="btn_submit_rep">Reportajni joylash</button>
         </form>
       </section>
 
-      <!-- 5. ADMIN SAHIFASI -->
+      <!-- 5. ADMIN SAHIFASI (FAQAT TELEGRAM MINI APP ICHIDA 8495733514 UCHUN) -->
       <section id="page-admin" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -213,8 +225,12 @@
               </select>
             </label>
             <label class="field">
-              <span data-i18n="lbl_region">Hudud</span>
-              <select id="adm-news-region" class="input"></select>
+              <span data-i18n="lbl_region">Viloyat / Hudud</span>
+              <select id="adm-news-region" class="input" onchange="onRegionChange('adm-news')"></select>
+            </label>
+            <label class="field" id="adm-news-district-wrap" style="display:none;">
+              <span data-i18n="lbl_district">Shahar / Tuman</span>
+              <select id="adm-news-district" class="input"></select>
             </label>
             <label class="field">
               <span>Sarlavha (O'zbekcha)</span>
@@ -233,8 +249,8 @@
               <textarea id="adm-news-content-ru" class="input textarea"></textarea>
             </label>
             <label class="field">
-              <span>Rasm yoki video URL (.jpg, .png, .mp4)</span>
-              <input id="adm-news-media" class="input" type="url" placeholder="https://..." />
+              <span>Rasm yoki video fayl (ixtiyoriy)</span>
+              <input id="adm-news-media-file" class="input file-input" type="file" accept="image/*,video/mp4,video/*" />
             </label>
             <button class="primary-btn" type="submit" data-i18n="btn_pub_news">Yangilikni chiqarish</button>
           </form>
@@ -255,11 +271,11 @@
               </select>
             </label>
             <label class="field">
-              <span>Rasm URL</span>
-              <input id="adm-slide-img" class="input" type="url" placeholder="https://..." required />
+              <span>Slayd rasmi (fayl tanlang)</span>
+              <input id="adm-slide-img-file" class="input file-input" type="file" accept="image/*" required />
             </label>
             <label class="field">
-              <span>Havola URL (bosilganda ochiladi)</span>
+              <span>Havola (bosilganda ochiladigan sayt/kanal, ixtiyoriy)</span>
               <input id="adm-slide-link" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
@@ -283,11 +299,11 @@
               <textarea id="adm-ad-desc" class="input textarea"></textarea>
             </label>
             <label class="field">
-              <span>Rasm URL</span>
-              <input id="adm-ad-img" class="input" type="url" placeholder="https://..." />
+              <span>Reklama rasmi (fayl tanlang, ixtiyoriy)</span>
+              <input id="adm-ad-img-file" class="input file-input" type="file" accept="image/*" />
             </label>
             <label class="field">
-              <span>Havola URL</span>
+              <span>Havola (ixtiyoriy)</span>
               <input id="adm-ad-link" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
@@ -303,8 +319,12 @@
         <div id="admin-tab-objects" class="admin-panel">
           <form class="card-form" onsubmit="saveNewObject(event)">
             <label class="field">
-              <span>Hudud</span>
-              <select id="adm-obj-region" class="input"></select>
+              <span>Viloyat / Hudud</span>
+              <select id="adm-obj-region" class="input" onchange="onRegionChange('adm-obj')"></select>
+            </label>
+            <label class="field" id="adm-obj-district-wrap" style="display:none;">
+              <span data-i18n="lbl_district">Shahar / Tuman</span>
+              <select id="adm-obj-district" class="input"></select>
             </label>
             <label class="field">
               <span>Obyekt nomi</span>
@@ -315,18 +335,11 @@
               <textarea id="adm-obj-desc" class="input textarea" required></textarea>
             </label>
             <label class="field">
-              <span>Media turi</span>
-              <select id="adm-obj-type" class="input">
-                <option value="image">Rasm</option>
-                <option value="video">Video</option>
-              </select>
+              <span>Rasm yoki video fayl tanlang</span>
+              <input id="adm-obj-media-file" class="input file-input" type="file" accept="image/*,video/mp4,video/*" required />
             </label>
             <label class="field">
-              <span>Media URL</span>
-              <input id="adm-obj-media" class="input" type="url" placeholder="https://..." required />
-            </label>
-            <label class="field">
-              <span>Manzil yoki havola</span>
+              <span>Manzil yoki havola (ixtiyoriy)</span>
               <input id="adm-obj-link" class="input" type="text" />
             </label>
             <label class="field">
@@ -379,6 +392,6 @@
     </nav>
   </div>
 
-  <script src="app.js?v=11"></script>
+  <script src="app.js?v=12"></script>
 </body>
 </html>
