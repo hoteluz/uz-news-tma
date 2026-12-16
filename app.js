@@ -14,29 +14,312 @@ let currentLang = "uz"; // 'uz' | 'ru'
 let currentCategory = "ALL";
 let currentUser = null;
 let slideIndex = 0;
-let slideCount = 1;
+let slideCount = 5;
 let slideAutoTimer = null;
 
-const REGIONS = [
-  { val: "Toshkent shahri", uz: "Toshkent shahri", ru: "г. Ташкент" },
-  { val: "Toshkent viloyati", uz: "Toshkent viloyati", ru: "Ташкентская область" },
-  { val: "Andijon", uz: "Andijon", ru: "Андижан" },
-  { val: "Buxoro", uz: "Buxoro", ru: "Бухара" },
-  { val: "Farg'ona", uz: "Farg'ona", ru: "Фергана" },
-  { val: "Jizzax", uz: "Jizzax", ru: "Джизак" },
-  { val: "Namangan", uz: "Namangan", ru: "Наманган" },
-  { val: "Navoiy", uz: "Navoiy", ru: "Навои" },
-  { val: "Qashqadaryo", uz: "Qashqadaryo", ru: "Кашкадарья" },
-  { val: "Qoraqalpog'iston", uz: "Qoraqalpog'iston", ru: "Каракалпакстан" },
-  { val: "Samarqand", uz: "Samarqand", ru: "Самарканд" },
-  { val: "Sirdaryo", uz: "Sirdaryo", ru: "Сырдарья" },
-  { val: "Surxondaryo", uz: "Surxondaryo", ru: "Сурхандарья" },
-  { val: "Xorazm", uz: "Xorazm", ru: "Хорезм" }
+// O'ZBEKISTON + BARCHA VILOYATLAR + SHAHAR VA TUMANLAR
+const REGIONS_GROUPED = [
+  {
+    groupUz: "Umumiy",
+    groupRu: "Общее",
+    items: [
+      { val: "O'zbekiston", uz: "O'zbekiston (Respublika)", ru: "Узбекистан (Республика)" }
+    ]
+  },
+  {
+    groupUz: "Toshkent shahri (tumanlar)",
+    groupRu: "г. Ташкент (районы)",
+    items: [
+      { val: "Toshkent shahri", uz: "Toshkent shahri (Barchasi)", ru: "г. Ташкент (Все)" },
+      { val: "Bektemir tumani", uz: "Bektemir tumani", ru: "Бектемирский район" },
+      { val: "Chilonzor tumani", uz: "Chilonzor tumani", ru: "Чиланзарский район" },
+      { val: "Mirobod tumani", uz: "Mirobod tumani", ru: "Мирабадский район" },
+      { val: "Mirzo Ulug'bek tumani", uz: "Mirzo Ulug'bek tumani", ru: "Мирзо-Улугбекский район" },
+      { val: "Olmazor tumani", uz: "Olmazor tumani", ru: "Алмазарский район" },
+      { val: "Sergeli tumani", uz: "Sergeli tumani", ru: "Сергелийский район" },
+      { val: "Shayxontohur tumani", uz: "Shayxontohur tumani", ru: "Шайхантахурский район" },
+      { val: "Uchtepa tumani", uz: "Uchtepa tumani", ru: "Учтепинский район" },
+      { val: "Yakkasaroy tumani", uz: "Yakkasaroy tumani", ru: "Яккасарайский район" },
+      { val: "Yangihayot tumani", uz: "Yangihayot tumani", ru: "Янгихаётский район" },
+      { val: "Yashnobod tumani", uz: "Yashnobod tumani", ru: "Яшнабадский район" },
+      { val: "Yunusobod tumani", uz: "Yunusobod tumani", ru: "Юнусабадский район" }
+    ]
+  },
+  {
+    groupUz: "Toshkent viloyati (shahar va tumanlar)",
+    groupRu: "Ташкентская область (города и районы)",
+    items: [
+      { val: "Toshkent viloyati", uz: "Toshkent viloyati (Barchasi)", ru: "Ташкентская область (Все)" },
+      { val: "Nurafshon shahri", uz: "Nurafshon shahri", ru: "г. Нурафшан" },
+      { val: "Angren shahri", uz: "Angren shahri", ru: "г. Ангрен" },
+      { val: "Bekobod shahri", uz: "Bekobod shahri", ru: "г. Бекабад" },
+      { val: "Chirchiq shahri", uz: "Chirchiq shahri", ru: "г. Чирчик" },
+      { val: "Olmaliq shahri", uz: "Olmaliq shahri", ru: "г. Алмалык" },
+      { val: "Ohangaron shahri", uz: "Ohangaron shahri", ru: "г. Ахангаран" },
+      { val: "Yangiyo'l shahri", uz: "Yangiyo'l shahri", ru: "г. Янгиюль" },
+      { val: "Bo'ka tumani", uz: "Bo'ka tumani", ru: "Букинский район" },
+      { val: "Bo'stonliq tumani", uz: "Bo'stonliq tumani", ru: "Бостанлыкский район" },
+      { val: "Chinoz tumani", uz: "Chinoz tumani", ru: "Чиназский район" },
+      { val: "Qibray tumani", uz: "Qibray tumani", ru: "Кибрайский район" },
+      { val: "Oqqo'rg'on tumani", uz: "Oqqo'rg'on tumani", ru: "Аккурганский район" },
+      { val: "Parkent tumani", uz: "Parkent tumani", ru: "Паркентский район" },
+      { val: "Piskent tumani", uz: "Piskent tumani", ru: "Пскентский район" },
+      { val: "Quyi Chirchiq tumani", uz: "Quyi Chirchiq tumani", ru: "Куйичирчикский район" },
+      { val: "O'rta Chirchiq tumani", uz: "O'rta Chirchiq tumani", ru: "Уртачирчикский район" },
+      { val: "Yuqori Chirchiq tumani", uz: "Yuqori Chirchiq tumani", ru: "Юкоричирчикский район" },
+      { val: "Zangiota tumani", uz: "Zangiota tumani", ru: "Зангиатинский район" }
+    ]
+  },
+  {
+    groupUz: "Andijon viloyati",
+    groupRu: "Андижанская область",
+    items: [
+      { val: "Andijon", uz: "Andijon viloyati (Barchasi)", ru: "Андижанская область (Все)" },
+      { val: "Andijon shahri", uz: "Andijon shahri", ru: "г. Андижан" },
+      { val: "Xonobod shahri", uz: "Xonobod shahri", ru: "г. Ханабад" },
+      { val: "Asaka tumani", uz: "Asaka tumani", ru: "Асакинский район" },
+      { val: "Baliqchi tumani", uz: "Baliqchi tumani", ru: "Балыкчинский район" },
+      { val: "Bo'ston tumani", uz: "Bo'ston tumani", ru: "Бостанский район" },
+      { val: "Buloqboshi tumani", uz: "Buloqboshi tumani", ru: "Булакбашинский район" },
+      { val: "Izboskan tumani", uz: "Izboskan tumani", ru: "Избасканский район" },
+      { val: "Jalaquduq tumani", uz: "Jalaquduq tumani", ru: "Джалакудукский район" },
+      { val: "Marhamat tumani", uz: "Marhamat tumani", ru: "Мархаматский район" },
+      { val: "Oltinko'l tumani", uz: "Oltinko'l tumani", ru: "Алтынкульский район" },
+      { val: "Paxtaobod tumani", uz: "Paxtaobod tumani", ru: "Пахтаабадский район" },
+      { val: "Qo'rg'ontepa tumani", uz: "Qo'rg'ontepa tumani", ru: "Кургантепинский район" },
+      { val: "Shahrixon tumani", uz: "Shahrixon tumani", ru: "Шахриханский район" },
+      { val: "Ulug'nor tumani", uz: "Ulug'nor tumani", ru: "Улугнорский район" },
+      { val: "Xo'jaobod tumani", uz: "Xo'jaobod tumani", ru: "Ходжаабадский район" }
+    ]
+  },
+  {
+    groupUz: "Buxoro viloyati",
+    groupRu: "Бухарская область",
+    items: [
+      { val: "Buxoro", uz: "Buxoro viloyati (Barchasi)", ru: "Бухарская область (Все)" },
+      { val: "Buxoro shahri", uz: "Buxoro shahri", ru: "г. Бухара" },
+      { val: "Kogon shahri", uz: "Kogon shahri", ru: "г. Каган" },
+      { val: "G'ijduvon tumani", uz: "G'ijduvon tumani", ru: "Гиждуванский район" },
+      { val: "Jondor tumani", uz: "Jondor tumani", ru: "Жондорский район" },
+      { val: "Kogon tumani", uz: "Kogon tumani", ru: "Каганский район" },
+      { val: "Olot tumani", uz: "Olot tumani", ru: "Алатский район" },
+      { val: "Peshku tumani", uz: "Peshku tumani", ru: "Пешкунский район" },
+      { val: "Qorako'l tumani", uz: "Qorako'l tumani", ru: "Каракульский район" },
+      { val: "Qorovulbozor tumani", uz: "Qorovulbozor tumani", ru: "Караулбазарский район" },
+      { val: "Romitan tumani", uz: "Romitan tumani", ru: "Ромитанский район" },
+      { val: "Shofirkon tumani", uz: "Shofirkon tumani", ru: "Шафирканский район" },
+      { val: "Vobkent tumani", uz: "Vobkent tumani", ru: "Вабкентский район" }
+    ]
+  },
+  {
+    groupUz: "Farg'ona viloyati",
+    groupRu: "Ферганская область",
+    items: [
+      { val: "Farg'ona", uz: "Farg'ona viloyati (Barchasi)", ru: "Ферганская область (Все)" },
+      { val: "Farg'ona shahri", uz: "Farg'ona shahri", ru: "г. Фергана" },
+      { val: "Qo'qon shahri", uz: "Qo'qon shahri", ru: "г. Коканд" },
+      { val: "Marg'ilon shahri", uz: "Marg'ilon shahri", ru: "г. Маргилан" },
+      { val: "Quvasoy shahri", uz: "Quvasoy shahri", ru: "г. Кувасай" },
+      { val: "Bag'dod tumani", uz: "Bag'dod tumani", ru: "Багдадский район" },
+      { val: "Beshariq tumani", uz: "Beshariq tumani", ru: "Бешарыкский район" },
+      { val: "Buvayda tumani", uz: "Buvayda tumani", ru: "Бувайдинский район" },
+      { val: "Dang'ara tumani", uz: "Dang'ara tumani", ru: "Дангаринский район" },
+      { val: "Furqat tumani", uz: "Furqat tumani", ru: "Фуркатский район" },
+      { val: "Oltiariq tumani", uz: "Oltiariq tumani", ru: "Алтыарыкский район" },
+      { val: "Qo'shtepa tumani", uz: "Qo'shtepa tumani", ru: "Куштепинский район" },
+      { val: "Quva tumani", uz: "Quva tumani", ru: "Кувинский район" },
+      { val: "Rishton tumani", uz: "Rishton tumani", ru: "Риштанский район" },
+      { val: "So'x tumani", uz: "So'x tumani", ru: "Сохский район" },
+      { val: "Toshloq tumani", uz: "Toshloq tumani", ru: "Ташлакский район" },
+      { val: "Uchko'prik tumani", uz: "Uchko'prik tumani", ru: "Учкуприкский район" },
+      { val: "O'zbekiston tumani", uz: "O'zbekiston tumani", ru: "Узбекистанский район" },
+      { val: "Yozyovon tumani", uz: "Yozyovon tumani", ru: "Язъяванский район" }
+    ]
+  },
+  {
+    groupUz: "Jizzax viloyati",
+    groupRu: "Джизакская область",
+    items: [
+      { val: "Jizzax", uz: "Jizzax viloyati (Barchasi)", ru: "Джизакская область (Все)" },
+      { val: "Jizzax shahri", uz: "Jizzax shahri", ru: "г. Джизак" },
+      { val: "Arnasoy tumani", uz: "Arnasoy tumani", ru: "Арнасайский район" },
+      { val: "Baxmal tumani", uz: "Baxmal tumani", ru: "Бахмальский район" },
+      { val: "Do'stlik tumani", uz: "Do'stlik tumani", ru: "Дустликский район" },
+      { val: "Forish tumani", uz: "Forish tumani", ru: "Фаришский район" },
+      { val: "G'allaorol tumani", uz: "G'allaorol tumani", ru: "Галляаральский район" },
+      { val: "Mirzacho'l tumani", uz: "Mirzacho'l tumani", ru: "Мирзачульский район" },
+      { val: "Paxtakor tumani", uz: "Paxtakor tumani", ru: "Пахтакорский район" },
+      { val: "Sharof Rashidov tumani", uz: "Sharof Rashidov tumani", ru: "Шараф-Рашидовский район" },
+      { val: "Yangiobod tumani", uz: "Yangiobod tumani", ru: "Янгиабадский район" },
+      { val: "Zafarobod tumani", uz: "Zafarobod tumani", ru: "Зафарабадский район" },
+      { val: "Zarbdor tumani", uz: "Zarbdor tumani", ru: "Зарбдарский район" },
+      { val: "Zomin tumani", uz: "Zomin tumani", ru: "Зааминский район" }
+    ]
+  },
+  {
+    groupUz: "Namangan viloyati",
+    groupRu: "Наманганская область",
+    items: [
+      { val: "Namangan", uz: "Namangan viloyati (Barchasi)", ru: "Наманганская область (Все)" },
+      { val: "Namangan shahri", uz: "Namangan shahri", ru: "г. Наманган" },
+      { val: "Chortoq tumani", uz: "Chortoq tumani", ru: "Чартакский район" },
+      { val: "Chust tumani", uz: "Chust tumani", ru: "Чустский район" },
+      { val: "Kosonsoy tumani", uz: "Kosonsoy tumani", ru: "Касансайский район" },
+      { val: "Mingbuloq tumani", uz: "Mingbuloq tumani", ru: "Мингбулакский район" },
+      { val: "Norin tumani", uz: "Norin tumani", ru: "Нарынский район" },
+      { val: "Pop tumani", uz: "Pop tumani", ru: "Папский район" },
+      { val: "To'raqo'rg'on tumani", uz: "To'raqo'rg'on tumani", ru: "Туракурганский район" },
+      { val: "Uchqo'rg'on tumani", uz: "Uchqo'rg'on tumani", ru: "Учкурганский район" },
+      { val: "Uychi tumani", uz: "Uychi tumani", ru: "Уйчинский район" },
+      { val: "Yangiqo'rg'on tumani", uz: "Yangiqo'rg'on tumani", ru: "Янгикурганский район" }
+    ]
+  },
+  {
+    groupUz: "Navoiy viloyati",
+    groupRu: "Навоийская область",
+    items: [
+      { val: "Navoiy", uz: "Navoiy viloyati (Barchasi)", ru: "Навоийская область (Все)" },
+      { val: "Navoiy shahri", uz: "Navoiy shahri", ru: "г. Навои" },
+      { val: "Zarafshon shahri", uz: "Zarafshon shahri", ru: "г. Зарафшан" },
+      { val: "G'ozg'on shahri", uz: "G'ozg'on shahri", ru: "г. Газган" },
+      { val: "Karmana tumani", uz: "Karmana tumani", ru: "Карманинский район" },
+      { val: "Konimex tumani", uz: "Konimex tumani", ru: "Канимехский район" },
+      { val: "Navbahor tumani", uz: "Navbahor tumani", ru: "Навбахорский район" },
+      { val: "Nurota tumani", uz: "Nurota tumani", ru: "Нуратинский район" },
+      { val: "Qiziltepa tumani", uz: "Qiziltepa tumani", ru: "Кызылтепинский район" },
+      { val: "Tomdi tumani", uz: "Tomdi tumani", ru: "Тамдынский район" },
+      { val: "Uchquduq tumani", uz: "Uchquduq tumani", ru: "Учкудукский район" },
+      { val: "Xatirchi tumani", uz: "Xatirchi tumani", ru: "Хатырчинский район" }
+    ]
+  },
+  {
+    groupUz: "Qashqadaryo viloyati",
+    groupRu: "Кашкадарьинская область",
+    items: [
+      { val: "Qashqadaryo", uz: "Qashqadaryo viloyati (Barchasi)", ru: "Кашкадарьинская область (Все)" },
+      { val: "Qarshi shahri", uz: "Qarshi shahri", ru: "г. Карши" },
+      { val: "Shahrisabz shahri", uz: "Shahrisabz shahri", ru: "г. Шахрисабз" },
+      { val: "Chiroqchi tumani", uz: "Chiroqchi tumani", ru: "Чиракчинский район" },
+      { val: "Dehqonobod tumani", uz: "Dehqonobod tumani", ru: "Дехканабадский район" },
+      { val: "G'uzor tumani", uz: "G'uzor tumani", ru: "Гузарский район" },
+      { val: "Kasbi tumani", uz: "Kasbi tumani", ru: "Касбийский район" },
+      { val: "Kitob tumani", uz: "Kitob tumani", ru: "Китабский район" },
+      { val: "Ko'kdala tumani", uz: "Ko'kdala tumani", ru: "Кукдалинский район" },
+      { val: "Koson tumani", uz: "Koson tumani", ru: "Касанский район" },
+      { val: "Mirishkor tumani", uz: "Mirishkor tumani", ru: "Миришкорский район" },
+      { val: "Muborak tumani", uz: "Muborak tumani", ru: "Мубарекский район" },
+      { val: "Nishon tumani", uz: "Nishon tumani", ru: "Нишанский район" },
+      { val: "Qamashi tumani", uz: "Qamashi tumani", ru: "Камашинский район" },
+      { val: "Yakkabog' tumani", uz: "Yakkabog' tumani", ru: "Яккабагский район" }
+    ]
+  },
+  {
+    groupUz: "Qoraqalpog'iston Respublikasi",
+    groupRu: "Республика Каракалпакстан",
+    items: [
+      { val: "Qoraqalpog'iston", uz: "Qoraqalpog'iston (Barchasi)", ru: "Каракалпакстан (Все)" },
+      { val: "Nukus shahri", uz: "Nukus shahri", ru: "г. Нукус" },
+      { val: "Amudaryo tumani", uz: "Amudaryo tumani", ru: "Амударьинский район" },
+      { val: "Beruniy tumani", uz: "Beruniy tumani", ru: "Берунийский район" },
+      { val: "Bo'zatov tumani", uz: "Bo'zatov tumani", ru: "Бозатауский район" },
+      { val: "Chimboy tumani", uz: "Chimboy tumani", ru: "Чимбайский район" },
+      { val: "Ellikqal'a tumani", uz: "Ellikqal'a tumani", ru: "Элликкалинский район" },
+      { val: "Kegeyli tumani", uz: "Kegeyli tumani", ru: "Кегейлийский район" },
+      { val: "Mo'ynoq tumani", uz: "Mo'ynoq tumani", ru: "Муйнакский район" },
+      { val: "Qanliko'l tumani", uz: "Qanliko'l tumani", ru: "Канлыкульский район" },
+      { val: "Qo'ng'irot tumani", uz: "Qo'ng'irot tumani", ru: "Кунградский район" },
+      { val: "Qorao'zak tumani", uz: "Qorao'zak tumani", ru: "Караузякский район" },
+      { val: "Shumanay tumani", uz: "Shumanay tumani", ru: "Шуманайский район" },
+      { val: "Taxiatosh tumani", uz: "Taxiatosh tumani", ru: "Тахиаташский район" },
+      { val: "Taxtako'pir tumani", uz: "Taxtako'pir tumani", ru: "Тахтакупырский район" },
+      { val: "To'rtko'l tumani", uz: "To'rtko'l tumani", ru: "Турткульский район" },
+      { val: "Xo'jayli tumani", uz: "Xo'jayli tumani", ru: "Ходжейлийский район" }
+    ]
+  },
+  {
+    groupUz: "Samarqand viloyati",
+    groupRu: "Самаркандская область",
+    items: [
+      { val: "Samarqand", uz: "Samarqand viloyati (Barchasi)", ru: "Самаркандская область (Все)" },
+      { val: "Samarqand shahri", uz: "Samarqand shahri", ru: "г. Самарканд" },
+      { val: "Kattaqo'rg'on shahri", uz: "Kattaqo'rg'on shahri", ru: "г. Каттакурган" },
+      { val: "Bulung'ur tumani", uz: "Bulung'ur tumani", ru: "Булунгурский район" },
+      { val: "Ishtixon tumani", uz: "Ishtixon tumani", ru: "Иштыханский район" },
+      { val: "Jomboy tumani", uz: "Jomboy tumani", ru: "Джамбайский район" },
+      { val: "Narpay tumani", uz: "Narpay tumani", ru: "Нарпайский район" },
+      { val: "Nurobod tumani", uz: "Nurobod tumani", ru: "Нурабадский район" },
+      { val: "Oqdaryo tumani", uz: "Oqdaryo tumani", ru: "Акдарьинский район" },
+      { val: "Pastdarg'om tumani", uz: "Pastdarg'om tumani", ru: "Пастдаргомский район" },
+      { val: "Paxtachi tumani", uz: "Paxtachi tumani", ru: "Пахтачийский район" },
+      { val: "Payariq tumani", uz: "Payariq tumani", ru: "Пайарыкский район" },
+      { val: "Qo'shrabot tumani", uz: "Qo'shrabot tumani", ru: "Кушрабадский район" },
+      { val: "Toyloq tumani", uz: "Toyloq tumani", ru: "Тайлакский район" },
+      { val: "Urgut tumani", uz: "Urgut tumani", ru: "Ургутский район" }
+    ]
+  },
+  {
+    groupUz: "Sirdaryo viloyati",
+    groupRu: "Сырдарьинская область",
+    items: [
+      { val: "Sirdaryo", uz: "Sirdaryo viloyati (Barchasi)", ru: "Сырдарьинская область (Все)" },
+      { val: "Guliston shahri", uz: "Guliston shahri", ru: "г. Гулистан" },
+      { val: "Shirin shahri", uz: "Shirin shahri", ru: "г. Ширин" },
+      { val: "Yangiyer shahri", uz: "Yangiyer shahri", ru: "г. Янгиер" },
+      { val: "Boyovut tumani", uz: "Boyovut tumani", ru: "Баяутский район" },
+      { val: "Mirzaobod tumani", uz: "Mirzaobod tumani", ru: "Мирзаабадский район" },
+      { val: "Oqoltin tumani", uz: "Oqoltin tumani", ru: "Акалтынский район" },
+      { val: "Sardoba tumani", uz: "Sardoba tumani", ru: "Сардобинский район" },
+      { val: "Sayxunobod tumani", uz: "Sayxunobod tumani", ru: "Сайхунабадский район" },
+      { val: "Xovos tumani", uz: "Xovos tumani", ru: "Хавастский район" }
+    ]
+  },
+  {
+    groupUz: "Surxondaryo viloyati",
+    groupRu: "Сурхандарьинская область",
+    items: [
+      { val: "Surxondaryo", uz: "Surxondaryo viloyati (Barchasi)", ru: "Сурхандарьинская область (Все)" },
+      { val: "Termiz shahri", uz: "Termiz shahri", ru: "г. Термез" },
+      { val: "Angor tumani", uz: "Angor tumani", ru: "Ангорский район" },
+      { val: "Bandixon tumani", uz: "Bandixon tumani", ru: "Бандиханский район" },
+      { val: "Boysun tumani", uz: "Boysun tumani", ru: "Байсунский район" },
+      { val: "Denov tumani", uz: "Denov tumani", ru: "Денауский район" },
+      { val: "Jarqo'rg'on tumani", uz: "Jarqo'rg'on tumani", ru: "Джаркурганский район" },
+      { val: "Muzrabot tumani", uz: "Muzrabot tumani", ru: "Музрабадский район" },
+      { val: "Oltinsoy tumani", uz: "Oltinsoy tumani", ru: "Алтынсайский район" },
+      { val: "Qiziriq tumani", uz: "Qiziriq tumani", ru: "Кизирикский район" },
+      { val: "Qumqo'rg'on tumani", uz: "Qumqo'rg'on tumani", ru: "Кумкурганский район" },
+      { val: "Sariosiyo tumani", uz: "Sariosiyo tumani", ru: "Сариасийский район" },
+      { val: "Sherobod tumani", uz: "Sherobod tumani", ru: "Шерабадский район" },
+      { val: "Sho'rchi tumani", uz: "Sho'rchi tumani", ru: "Шурчинский район" },
+      { val: "Uzun tumani", uz: "Uzun tumani", ru: "Узунский район" }
+    ]
+  },
+  {
+    groupUz: "Xorazm viloyati",
+    groupRu: "Хорезмская область",
+    items: [
+      { val: "Xorazm", uz: "Xorazm viloyati (Barchasi)", ru: "Хорезмская область (Все)" },
+      { val: "Urganch shahri", uz: "Urganch shahri", ru: "г. Ургенч" },
+      { val: "Xiva shahri", uz: "Xiva shahri", ru: "г. Хива" },
+      { val: "Bog'ot tumani", uz: "Bog'ot tumani", ru: "Багатский район" },
+      { val: "Gurlan tumani", uz: "Gurlan tumani", ru: "Гурленский район" },
+      { val: "Hazorasp tumani", uz: "Hazorasp tumani", ru: "Хазараспский район" },
+      { val: "Qo'shko'pir tumani", uz: "Qo'shko'pir tumani", ru: "Кошкупырский район" },
+      { val: "Shovot tumani", uz: "Shovot tumani", ru: "Шаватский район" },
+      { val: "Tuproqqal'a tumani", uz: "Tuproqqal'a tumani", ru: "Тупраккалинский район" },
+      { val: "Urganch tumani", uz: "Urganch tumani", ru: "Ургенчский район" },
+      { val: "Xonqa tumani", uz: "Xonqa tumani", ru: "Ханкинский район" },
+      { val: "Yangiariq tumani", uz: "Yangiariq tumani", ru: "Янгиарыкский район" },
+      { val: "Yangibozor tumani", uz: "Yangibozor tumani", ru: "Янгибазарский район" }
+    ]
+  }
 ];
+
+const FLAT_REGIONS = REGIONS_GROUPED.flatMap((g) => g.items);
 
 const I18N = {
   uz: {
-    all_regions: "Barcha hududlar",
+    all_regions: "Barcha hududlar (O'zbekiston)",
     cat_all: "Barchasi",
     cat_uz: "O'zbekiston",
     cat_world: "Dunyo",
@@ -73,7 +356,7 @@ const I18N = {
     nav_admin: "Admin",
     loading: "Yuklanmoqda...",
     empty_news: "Hozircha yangiliklar yo'q",
-    empty_reels: "Hozircha xalq reportajlari yo'q",
+    empty_reels: "Bu hududda xalq reportajlari yo'q",
     empty_obj: "Bu hududda yangi obyektlar yo'q",
     ad_badge: "Reklama",
     details_btn: "Batafsil",
@@ -82,7 +365,7 @@ const I18N = {
     new_obj_badge: "Yangi obyekt"
   },
   ru: {
-    all_regions: "Все регионы",
+    all_regions: "Все регионы (Узбекистан)",
     cat_all: "Все",
     cat_uz: "Узбекистан",
     cat_world: "Мир",
@@ -119,7 +402,7 @@ const I18N = {
     nav_admin: "Админ",
     loading: "Загрузка...",
     empty_news: "Пока новостей нет",
-    empty_reels: "Пока народных репортажей нет",
+    empty_reels: "В этом регионе народных репортажей нет",
     empty_obj: "В этом регионе новых объектов нет",
     ad_badge: "Реклама",
     details_btn: "Подробнее",
@@ -134,7 +417,7 @@ function t(key) {
 }
 
 function getRegionLabel(val) {
-  const found = REGIONS.find((r) => r.val === val);
+  const found = FLAT_REGIONS.find((r) => r.val === val);
   return found ? found[currentLang] : val;
 }
 
@@ -147,30 +430,40 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadNews();
 });
 
+function buildGroupedOptions(includeAll) {
+  let html = includeAll ? `<option value="ALL">${t("all_regions")}</option>` : "";
+  REGIONS_GROUPED.forEach((grp) => {
+    const label = currentLang === "ru" ? grp.groupRu : grp.groupUz;
+    html += `<optgroup label="${label}">`;
+    grp.items.forEach((item) => {
+      html += `<option value="${item.val}">${item[currentLang]}</option>`;
+    });
+    html += `</optgroup>`;
+  });
+  return html;
+}
+
 function populateRegionSelects() {
-  const filterIds = ["home-region-filter", "objects-region-filter"];
-  filterIds.forEach((id) => {
+  ["home-region-filter", "reels-region-filter", "objects-region-filter"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const prev = el.value || "ALL";
-    el.innerHTML =
-      `<option value="ALL">${t("all_regions")}</option>` +
-      REGIONS.map((r) => `<option value="${r.val}">${r[currentLang]}</option>`).join("");
+    el.innerHTML = buildGroupedOptions(true);
     el.value = prev;
   });
 
-  const formIds = ["rep-region", "adm-news-region", "adm-obj-region"];
-  formIds.forEach((id) => {
+  ["rep-region", "adm-news-region", "adm-obj-region"].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
-    const prev = el.value || REGIONS[0].val;
-    el.innerHTML = REGIONS.map((r) => `<option value="${r.val}">${r[currentLang]}</option>`).join("");
+    const prev = el.value || "O'zbekiston";
+    el.innerHTML = buildGroupedOptions(false);
     el.value = prev;
   });
 }
 
-function toggleLanguage() {
-  currentLang = currentLang === "uz" ? "ru" : "uz";
+function setLanguage(lang) {
+  if (currentLang === lang) return;
+  currentLang = lang;
   populateRegionSelects();
   applyLanguageUI();
   loadTopSlides();
@@ -180,8 +473,8 @@ function toggleLanguage() {
 }
 
 function applyLanguageUI() {
-  const langBtn = document.getElementById("lang-toggle");
-  if (langBtn) langBtn.textContent = currentLang === "uz" ? "UZ" : "RU";
+  document.getElementById("btn-lang-uz")?.classList.toggle("active", currentLang === "uz");
+  document.getElementById("btn-lang-ru")?.classList.toggle("active", currentLang === "ru");
 
   document.querySelectorAll("[data-i18n]").forEach((el) => {
     const key = el.getAttribute("data-i18n");
@@ -190,7 +483,6 @@ function applyLanguageUI() {
 }
 
 async function loadLiveWidgets() {
-  // 1. Real USD kursi (Markaziy bank CBU API)
   try {
     const res = await fetch("https://cbu.uz/uz/arkhiv-kursov-valyut/json/USD/");
     const json = await res.json();
@@ -198,11 +490,10 @@ async function loadLiveWidgets() {
       const rate = Math.round(Number(json[0].Rate)).toLocaleString("ru-RU");
       document.getElementById("usd-value").textContent = rate;
     }
-  } catch (e) {
+  } catch (_) {
     document.getElementById("usd-value").textContent = "—";
   }
 
-  // 2. Real Toshkent ob-havosi (Open-Meteo API)
   try {
     const wRes = await fetch(
       "https://api.open-meteo.com/v1/forecast?latitude=41.2995&longitude=69.2401&current_weather=true"
@@ -213,7 +504,7 @@ async function loadLiveWidgets() {
       const sign = temp > 0 ? `+${temp}` : `${temp}`;
       document.getElementById("weather-value").textContent = `${sign}°C`;
     }
-  } catch (e) {
+  } catch (_) {
     document.getElementById("weather-value").textContent = "—";
   }
 }
@@ -261,7 +552,7 @@ function openPage(pageName, btnEl) {
   if (pageName === "admin") loadAdminDashboard();
 }
 
-/* 5 SLAYD (AVTOMATIK + TUGMA + SURISH) */
+/* 5 SLAYD — TOZA BANNERLAR ("1-Slayd" MATNISIZ) */
 async function loadTopSlides() {
   const track = document.getElementById("top-slider-track");
   const dots = document.getElementById("slider-dots");
@@ -276,26 +567,19 @@ async function loadTopSlides() {
     .gt("expires_at", nowIso)
     .order("slot_number", { ascending: true });
 
-  const slides =
-    data && data.length > 0
-      ? data
-      : [
-          {
-            slot_number: 1,
-            image_url: "https://placehold.co/800x340/e0f2fe/0369a1?text=KUN24+%E2%80%A2+1-Slayd",
-            link_url: ""
-          },
-          {
-            slot_number: 2,
-            image_url: "https://placehold.co/800x340/eff6ff/1d4ed8?text=KUN24+%E2%80%A2+2-Slayd",
-            link_url: ""
-          },
-          {
-            slot_number: 3,
-            image_url: "https://placehold.co/800x340/f0f9ff/0284c7?text=KUN24+%E2%80%A2+3-Slayd",
-            link_url: ""
-          }
-        ];
+  const defaults = [
+    { slot_number: 1, image_url: "https://placehold.co/800x340/e0f2fe/0284c7?text=KUN24", link_url: "" },
+    { slot_number: 2, image_url: "https://placehold.co/800x340/eff6ff/1d4ed8?text=KUN24", link_url: "" },
+    { slot_number: 3, image_url: "https://placehold.co/800x340/f0f9ff/0369a1?text=KUN24", link_url: "" },
+    { slot_number: 4, image_url: "https://placehold.co/800x340/e0f2fe/0284c7?text=KUN24", link_url: "" },
+    { slot_number: 5, image_url: "https://placehold.co/800x340/eff6ff/1d4ed8?text=KUN24", link_url: "" }
+  ];
+
+  // Agar bazada 1-4 ta slayd bo'lsa ham jami 5 ta slot to'liq ko'rinadi
+  const slides = defaults.map((def) => {
+    const found = (data || []).find((d) => Number(d.slot_number) === def.slot_number);
+    return found || def;
+  });
 
   slideCount = slides.length;
   slideIndex = 0;
@@ -304,8 +588,8 @@ async function loadTopSlides() {
     .map(
       (s) => `
       <div class="slide-item" onclick="handleSlideClick(${s.slot_number}, '${s.link_url || ""}')">
-        <img src="${s.image_url}" alt="Slide ${s.slot_number}" />
-        <span class="slide-badge">${t("ad_badge")} #${s.slot_number}</span>
+        <img src="${s.image_url}" alt="Banner" />
+        <span class="slide-badge">${t("ad_badge")}</span>
       </div>`
     )
     .join("");
@@ -320,9 +604,7 @@ async function loadTopSlides() {
     dots.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
   };
 
-  if (slideCount > 1) {
-    slideAutoTimer = setInterval(() => moveSlide(1), 4500);
-  }
+  slideAutoTimer = setInterval(() => moveSlide(1), 4500);
 }
 
 function moveSlide(step) {
@@ -431,13 +713,16 @@ async function loadNews() {
   feed.innerHTML = html;
 }
 
+/* REPORTAJ BO'LIMI (HUDUD FILTRI BILAN) */
 async function loadReels() {
   const container = document.getElementById("reels-feed");
   if (!container) return;
   container.innerHTML = `<div class="loader">${t("loading")}</div>`;
 
+  const region = document.getElementById("reels-region-filter")?.value || "ALL";
   const nowIso = new Date().toISOString();
-  const { data, error } = await db
+
+  let query = db
     .from("news")
     .select("*")
     .eq("category", "local")
@@ -445,6 +730,9 @@ async function loadReels() {
     .gt("expires_at", nowIso)
     .order("created_at", { ascending: false });
 
+  if (region !== "ALL") query = query.eq("region", region);
+
+  const { data, error } = await query;
   if (error) {
     container.innerHTML = `<div class="loader">${error.message}</div>`;
     return;
@@ -554,6 +842,7 @@ async function submitUserReport(e) {
 
   if (error) return alert(error.message);
   e.target.reset();
+  populateRegionSelects();
   const reelsNav = document.querySelector('.nav-btn[data-page="reels"]');
   openPage("reels", reelsNav);
 }
@@ -587,7 +876,7 @@ async function loadAdminLists() {
     .map(
       (s) => `
       <div class="admin-item">
-        <span>Slayd #${s.slot_number} (${new Date(s.expires_at).toLocaleDateString()})</span>
+        <span>#${s.slot_number} (${new Date(s.expires_at).toLocaleDateString()})</span>
         <button class="del-btn" onclick="deleteRow('top_slides', 'slot_number', ${s.slot_number})">${t("delete_btn")}</button>
       </div>`
     )
