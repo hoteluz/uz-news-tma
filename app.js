@@ -15,18 +15,24 @@ let currentLang = "uz"; // 'uz' | 'ru'
 let currentCategory = "ALL";
 let currentUser = null;
 let isAdminUser = false;
+let userProfile = null;
 let slideIndex = 0;
 let slideCount = 5;
 let slideAutoTimer = null;
+let loadedNewsMap = {};
+let loadedReelsMap = {};
 
-// VILOYATLAR VA ULARNING SHAHAR/TUMANLARI ALOHIDA
+const REACTION_KEYS = [
+  { key: "smile", emoji: "😄" },
+  { key: "like", emoji: "👍" },
+  { key: "heart", emoji: "❤️" },
+  { key: "wow", emoji: "😮" },
+  { key: "sad", emoji: "😢" },
+  { key: "fire", emoji: "🔥" }
+];
+
 const REGIONS_DATA = [
-  {
-    id: "uzbekistan",
-    uz: "O'zbekiston (Respublika)",
-    ru: "Узбекистан (Республика)",
-    districts: []
-  },
+  { id: "uzbekistan", uz: "O'zbekiston (Respublika)", ru: "Узбекистан (Республика)", districts: [] },
   {
     id: "toshkent_shahar",
     uz: "Toshkent shahri",
@@ -324,47 +330,56 @@ const I18N = {
     cat_uz: "O'zbekiston",
     cat_world: "Dunyo",
     cat_local: "Xalq reportaj",
+    banner_all: "Umumiy yangiliklar lentasi (O'zbekiston va Dunyo)",
+    banner_uz: "Узбекистон янгиликлари",
+    banner_world: "Дунё янгиликлари",
+    banner_local: "Xalq reportajlari",
     reels_title: "Xalq reportajlari",
     reels_sub: "3 daqiqalik videolar (30 kun saqlanadi)",
     obj_title: "Yangi ochilgan obyektlar",
     obj_sub: "Viloyat va tuman bo'yicha saralash",
     up_title: "Reportaj yuborish",
-    up_sub: "Hududingizdagi yangilik yoki video reportajni yuboring",
+    up_sub: "3 daqiqagacha video reportaj (admin tasdiqlagach chiqadi)",
+    need_profile_msg: "Reportaj yuborish uchun avval Profil bo'limida ism, yosh va hududingizni to'ldirib ro'yxatdan o'ting.",
+    go_profile_btn: "Profilga o'tish",
     lbl_region: "Viloyat / Hudud",
     lbl_district: "Shahar / Tuman",
     lbl_title: "Sarlavha",
     lbl_desc: "Tavsif",
-    lbl_video_file: "Video fayl tanlang (.mp4)",
-    btn_submit_rep: "Reportajni joylash",
+    lbl_video_file: "Video fayl tanlang (3 daqiqagacha)",
+    btn_submit_rep: "Reportajni yuborish",
+    prof_title: "Profil",
+    prof_sub: "Ma'lumotlaringiz va joylagan videolaringiz",
+    prof_form_title: "Ro'yxatdan o'tish / Tahrirlash",
+    lbl_fullname: "Ism va familiya",
+    lbl_age: "Yosh",
+    lbl_avatar: "Profil rasmi (ixtiyoriy)",
+    btn_save_profile: "Profilni saqlash",
+    my_videos_title: "Mening videolarim",
+    contact_admin_title: "Admin bilan bog'lanish",
     adm_title: "Admin panel",
-    adm_sub: "Yangiliklar, 5 ta slayd, lenta reklama va obyektlar",
+    adm_sub: "Yangiliklar, reportajlar, AI, slayd, reklama, obyekt va aloqa",
     st_users: "Foydalanuvchi",
     st_news: "Yangilik",
+    st_rep: "Reportaj",
     st_obj: "Obyekt",
-    tab_news: "Yangilik",
-    tab_slides: "5 Slayd",
-    tab_ads: "Lenta reklama",
-    tab_obj: "Obyektlar",
-    lbl_cat: "Bo'lim",
-    btn_pub_news: "Yangilikni chiqarish",
-    btn_save_slide: "Slaydni saqlash",
-    btn_add_ad: "Lenta reklama qo'shish",
-    btn_add_obj: "Obyektni joylash",
     nav_home: "Asosiy",
     nav_reels: "Reportaj",
     nav_obj: "Obyektlar",
     nav_upload: "Yuklash",
+    nav_profile: "Profil",
     nav_admin: "Admin",
     loading: "Yuklanmoqda...",
-    uploading: "Fayl yuklanmoqda...",
+    uploading: "Yuklanmoqda...",
     empty_news: "Hozircha yangiliklar yo'q",
-    empty_reels: "Bu hududda xalq reportajlari yo'q",
+    empty_reels: "Bu hududda tasdiqlangan reportajlar yo'q",
     empty_obj: "Bu hududda yangi obyektlar yo'q",
     ad_badge: "Reklama",
     details_btn: "Batafsil",
     delete_btn: "O'chirish",
     days_30: "30 kun saqlanadi",
-    new_obj_badge: "Yangi obyekt"
+    new_obj_badge: "Yangi obyekt",
+    unread_label: "Yangi"
   },
   ru: {
     all_regions: "Все регионы",
@@ -373,47 +388,56 @@ const I18N = {
     cat_uz: "Узбекистан",
     cat_world: "Мир",
     cat_local: "Народный репортаж",
+    banner_all: "Общая лента новостей (Узбекистан и Мир)",
+    banner_uz: "Узбекистон янгиликлари",
+    banner_world: "Дунё янгиликлари",
+    banner_local: "Народные репортажи",
     reels_title: "Народные репортажи",
     reels_sub: "Видео до 3 минут (хранятся 30 дней)",
     obj_title: "Новые объекты",
     obj_sub: "Фильтр по области и району",
     up_title: "Отправить репортаж",
-    up_sub: "Отправьте новость или видеорепортаж из вашего региона",
+    up_sub: "Видео до 3 минут (появляется после одобрения админа)",
+    need_profile_msg: "Чтобы отправить репортаж, заполните имя, возраст и регион в разделе Профиль.",
+    go_profile_btn: "Перейти в Профиль",
     lbl_region: "Область / Регион",
     lbl_district: "Город / Район",
     lbl_title: "Заголовок",
     lbl_desc: "Описание",
-    lbl_video_file: "Выберите видеофайл (.mp4)",
-    btn_submit_rep: "Опубликовать репортаж",
+    lbl_video_file: "Выберите видео (до 3 минут)",
+    btn_submit_rep: "Отправить репортаж",
+    prof_title: "Профиль",
+    prof_sub: "Ваши данные и загруженные видео",
+    prof_form_title: "Регистрация / Редактирование",
+    lbl_fullname: "Имя и фамилия",
+    lbl_age: "Возраст",
+    lbl_avatar: "Фото профиля (необязательно)",
+    btn_save_profile: "Сохранить профиль",
+    my_videos_title: "Мои видео",
+    contact_admin_title: "Связь с админом",
     adm_title: "Админ панель",
-    adm_sub: "Новости, 5 слайдов, реклама в ленте и объекты",
+    adm_sub: "Новости, репортажи, ИИ, слайды, реклама, объекты и контакты",
     st_users: "Пользователи",
     st_news: "Новости",
+    st_rep: "Репортажи",
     st_obj: "Объекты",
-    tab_news: "Новости",
-    tab_slides: "5 Слайдов",
-    tab_ads: "Реклама в ленте",
-    tab_obj: "Объекты",
-    lbl_cat: "Раздел",
-    btn_pub_news: "Опубликовать новость",
-    btn_save_slide: "Сохранить слайд",
-    btn_add_ad: "Добавить рекламу",
-    btn_add_obj: "Добавить объект",
     nav_home: "Главная",
     nav_reels: "Репортаж",
     nav_obj: "Объекты",
     nav_upload: "Загрузить",
+    nav_profile: "Профиль",
     nav_admin: "Админ",
     loading: "Загрузка...",
-    uploading: "Загрузка файла...",
+    uploading: "Загрузка...",
     empty_news: "Пока новостей нет",
-    empty_reels: "В этом регионе народных репортажей нет",
+    empty_reels: "В этом регионе одобренных репортажей нет",
     empty_obj: "В этом регионе новых объектов нет",
     ad_badge: "Реклама",
     details_btn: "Подробнее",
     delete_btn: "Удалить",
     days_30: "Хранится 30 дней",
-    new_obj_badge: "Новый объект"
+    new_obj_badge: "Новый объект",
+    unread_label: "Новое"
   }
 };
 
@@ -424,10 +448,11 @@ function t(key) {
 document.addEventListener("DOMContentLoaded", async () => {
   initRegionSelectors();
   applyLanguageUI();
-  await checkTelegramUserAndAdmin();
+  await initSessionAndProfile();
   loadLiveWidgets();
   await loadTopSlides();
   await loadNews();
+  await refreshUnreadBadge();
 });
 
 function initRegionSelectors() {
@@ -450,6 +475,7 @@ function initRegionSelectors() {
 
   const formConfigs = [
     { regId: "rep-region", distId: "rep-district", wrapId: "rep-district-wrap" },
+    { regId: "prof-region", distId: "prof-district", wrapId: "prof-district-wrap" },
     { regId: "adm-news-region", distId: "adm-news-district", wrapId: "adm-news-district-wrap" },
     { regId: "adm-obj-region", distId: "adm-obj-district", wrapId: "adm-obj-district-wrap" }
   ];
@@ -482,9 +508,7 @@ function syncDistrictSelect(regId, distId, wrapId, includeAll) {
   wrapEl.style.display = "flex";
   const prevDist = distEl.value || "ALL";
   const allOpt = includeAll ? `<option value="ALL">${t("all_districts")}</option>` : "";
-  distEl.innerHTML =
-    allOpt +
-    districts.map((d) => `<option value="${d.uz}">${d[currentLang]}</option>`).join("");
+  distEl.innerHTML = allOpt + districts.map((d) => `<option value="${d.uz}">${d[currentLang]}</option>`).join("");
   if (prevDist && [...distEl.options].some((o) => o.value === prevDist)) {
     distEl.value = prevDist;
   }
@@ -502,6 +526,8 @@ function onRegionChange(scope) {
     loadNewObjects();
   } else if (scope === "rep") {
     syncDistrictSelect("rep-region", "rep-district", "rep-district-wrap", false);
+  } else if (scope === "prof") {
+    syncDistrictSelect("prof-region", "prof-district", "prof-district-wrap", false);
   } else if (scope === "adm-news") {
     syncDistrictSelect("adm-news-region", "adm-news-district", "adm-news-district-wrap", false);
   } else if (scope === "adm-obj") {
@@ -512,10 +538,8 @@ function onRegionChange(scope) {
 function getSelectedLocationString(regId, distId) {
   const regIdVal = document.getElementById(regId)?.value || "ALL";
   if (regIdVal === "ALL") return "ALL";
-
   const regionObj = REGIONS_DATA.find((r) => r.id === regIdVal);
   const distVal = document.getElementById(distId)?.value;
-
   if (distVal && distVal !== "ALL") {
     return `${regionObj ? regionObj.uz : regIdVal} — ${distVal}`;
   }
@@ -527,7 +551,6 @@ function formatLocationDisplay(locStr = "") {
   const parts = locStr.split(" — ");
   const regObj = REGIONS_DATA.find((r) => r.uz === parts[0]);
   const regText = regObj ? regObj[currentLang] : parts[0];
-
   if (!parts[1]) return regText;
   const distObj = regObj?.districts?.find((d) => d.uz === parts[1]);
   const distText = distObj ? distObj[currentLang] : parts[1];
@@ -543,6 +566,8 @@ function setLanguage(lang) {
   loadNews();
   loadReels();
   loadNewObjects();
+  renderProfileSection();
+  loadContactsBox();
 }
 
 function applyLanguageUI() {
@@ -553,6 +578,17 @@ function applyLanguageUI() {
     const key = el.getAttribute("data-i18n");
     if (key) el.textContent = t(key);
   });
+
+  updateFeedBanner();
+}
+
+function updateFeedBanner() {
+  const banner = document.getElementById("feed-section-banner");
+  if (!banner) return;
+  if (currentCategory === "uzbekistan") banner.textContent = t("banner_uz");
+  else if (currentCategory === "world") banner.textContent = t("banner_world");
+  else if (currentCategory === "local") banner.textContent = t("banner_local");
+  else banner.textContent = t("banner_all");
 }
 
 async function loadLiveWidgets() {
@@ -582,37 +618,198 @@ async function loadLiveWidgets() {
   }
 }
 
-/* FAQAT TELEGRAM MINI APP ICHIDA VA 8495733514 ID UCHUN ADMIN OCHILADI */
-async function checkTelegramUserAndAdmin() {
+async function initSessionAndProfile() {
   const tgUser = tg?.initDataUnsafe?.user;
   const adminBtn = document.getElementById("nav-admin-btn");
 
   if (!tgUser || !tgUser.id) {
     isAdminUser = false;
     if (adminBtn) adminBtn.style.display = "none";
+    const localId = localStorage.getItem("kun24_guest_id") || String(Date.now());
+    localStorage.setItem("kun24_guest_id", localId);
+    currentUser = { id: Number(localId) || 900001, isGuest: true };
+  } else {
+    currentUser = tgUser;
+    isAdminUser = Number(tgUser.id) === Number(ADMIN_TELEGRAM_ID);
+    if (adminBtn) adminBtn.style.display = isAdminUser ? "flex" : "none";
+
+    try {
+      await db.from("users").upsert(
+        {
+          id: tgUser.id,
+          username: tgUser.username || "",
+          full_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
+        },
+        { onConflict: "id" }
+      );
+    } catch (_) {}
+  }
+
+  const { data: prof } = await db
+    .from("profiles")
+    .select("*")
+    .eq("user_id", currentUser.id)
+    .maybeSingle();
+
+  userProfile = prof || null;
+  renderProfileSection();
+  updateUploadGate();
+}
+
+function updateUploadGate() {
+  const notice = document.getElementById("upload-auth-notice");
+  const form = document.getElementById("user-report-form");
+  const hasProfile = Boolean(userProfile && userProfile.full_name && userProfile.age && userProfile.region);
+
+  if (notice) notice.style.display = hasProfile ? "none" : "block";
+  if (form) form.style.display = hasProfile ? "flex" : "none";
+}
+
+function renderProfileSection() {
+  const card = document.getElementById("profile-summary-card");
+  if (!card) return;
+
+  if (!userProfile) {
+    card.innerHTML = `<div style="font-size:13.5px;color:var(--text-secondary);">Hozircha profil to'ldirilmagan. Pastdagi formadan ro'yxatdan o'ting.</div>`;
     return;
   }
 
-  currentUser = tgUser;
-  isAdminUser = Number(tgUser.id) === Number(ADMIN_TELEGRAM_ID);
+  const avatarHtml = userProfile.avatar_url
+    ? `<img class="avatar-img" src="${userProfile.avatar_url}" alt="${userProfile.full_name}" />`
+    : `<div class="avatar-placeholder">${(userProfile.full_name || "U").slice(0, 1).toUpperCase()}</div>`;
 
-  if (adminBtn) {
-    adminBtn.style.display = isAdminUser ? "flex" : "none";
-  }
+  card.innerHTML = `
+    <div class="profile-header">
+      ${avatarHtml}
+      <div>
+        <div style="font-size:16px;font-weight:800;">${userProfile.full_name} (${userProfile.age} yosh)</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${formatLocationDisplay(userProfile.region)}</div>
+      </div>
+    </div>`;
 
-  try {
-    await db.from("users").upsert(
-      {
-        id: tgUser.id,
-        username: tgUser.username || "",
-        full_name: [tgUser.first_name, tgUser.last_name].filter(Boolean).join(" ")
-      },
-      { onConflict: "id" }
-    );
-  } catch (_) {}
+  const nameInp = document.getElementById("prof-name");
+  const ageInp = document.getElementById("prof-age");
+  if (nameInp && !nameInp.value) nameInp.value = userProfile.full_name || "";
+  if (ageInp && !ageInp.value) ageInp.value = userProfile.age || "";
 }
 
-/* FAYLNI TO'G'RIDAN-TO'G'RI SUPABASE STORAGE GA YUKLASH */
+async function saveUserProfile(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type='submit']");
+  const fullName = document.getElementById("prof-name").value.trim();
+  const age = Number(document.getElementById("prof-age").value);
+  const region = getSelectedLocationString("prof-region", "prof-district");
+  const avatarFile = document.getElementById("prof-avatar-file").files?.[0];
+
+  try {
+    btn.disabled = true;
+    btn.textContent = t("uploading");
+
+    let avatarUrl = userProfile?.avatar_url || "";
+    if (avatarFile) {
+      avatarUrl = await uploadFileToStorage(avatarFile, "avatars");
+    }
+
+    const payload = {
+      user_id: currentUser.id,
+      full_name: fullName,
+      age,
+      region,
+      avatar_url: avatarUrl,
+      updated_at: new Date().toISOString()
+    };
+
+    const { error } = await db.from("profiles").upsert(payload, { onConflict: "user_id" });
+    if (error) throw new Error(error.message);
+
+    userProfile = payload;
+    renderProfileSection();
+    updateUploadGate();
+    alert("Profil saqlandi!");
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = t("btn_save_profile");
+  }
+}
+
+async function loadProfileVideos() {
+  const listEl = document.getElementById("profile-videos-list");
+  if (!listEl) return;
+
+  const { data, error } = await db
+    .from("news")
+    .select("*")
+    .eq("category", "local")
+    .eq("author_id", currentUser.id)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    listEl.innerHTML = `<div class="loader">${error.message}</div>`;
+    return;
+  }
+
+  const items = data || [];
+  const headerTitle = document.querySelector("[data-i18n='my_videos_title']");
+  if (headerTitle) {
+    headerTitle.textContent = `${t("my_videos_title")} (${items.length})`;
+  }
+
+  if (!items.length) {
+    listEl.innerHTML = `<div class="loader">Siz hali video reportaj joylamagansiz</div>`;
+    return;
+  }
+
+  listEl.innerHTML = items
+    .map((v) => {
+      const stClass =
+        v.status === "approved" || v.is_approved
+          ? "status-approved"
+          : v.status === "rejected"
+          ? "status-rejected"
+          : "status-pending";
+      const stText =
+        v.status === "approved" || v.is_approved
+          ? "Tasdiqlangan"
+          : v.status === "rejected"
+          ? "Rad etilgan"
+          : "Kutilmoqda";
+
+      return `
+        <div class="admin-item-card">
+          <div class="admin-item-top">
+            <span>${pickLocalized(v.title_uz, v.title_ru)}</span>
+            <span class="status-pill ${stClass}">${stText}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(v.region)} • ${new Date(v.created_at).toLocaleDateString()}</div>
+        </div>`;
+    })
+    .join("");
+}
+
+async function loadContactsBox() {
+  const box = document.getElementById("contacts-box");
+  if (!box) return;
+
+  const { data } = await db.from("app_contacts").select("*").eq("id", 1).maybeSingle();
+  const c = data || {
+    telegram: "@Kun_24_bot",
+    phone: "+998 71 000 00 00",
+    email: "info@kun24.uz",
+    note: "Reklama va murojaatlar uchun bog'laning"
+  };
+
+  const tgHandle = (c.telegram || "").replace(/^@/, "");
+  const tgHref = tgHandle ? `https://t.me/${tgHandle}` : "#";
+
+  box.innerHTML = `
+    <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">${c.note || ""}</p>
+    <div style="font-size:13.5px;margin-bottom:6px;"><b>Telegram:</b> <a href="${tgHref}" target="_blank" style="color:var(--accent);font-weight:700;">${c.telegram}</a></div>
+    <div style="font-size:13.5px;margin-bottom:6px;"><b>Telefon:</b> <a href="tel:${c.phone}" style="color:var(--text-primary);font-weight:700;">${c.phone}</a></div>
+    ${c.email ? `<div style="font-size:13.5px;"><b>Email:</b> ${c.email}</div>` : ""}`;
+}
+
 async function uploadFileToStorage(file, folder = "general") {
   if (!file) return "";
   const ext = (file.name.split(".").pop() || "bin").toLowerCase().replace(/[^a-z0-9]/g, "");
@@ -623,12 +820,26 @@ async function uploadFileToStorage(file, folder = "general") {
     upsert: false
   });
 
-  if (error) {
-    throw new Error("Fayl yuklashda xato: " + error.message);
-  }
-
+  if (error) throw new Error("Fayl yuklashda xato: " + error.message);
   const { data } = db.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);
   return data?.publicUrl || "";
+}
+
+function getVideoDurationSec(file) {
+  return new Promise((resolve) => {
+    const url = URL.createObjectURL(file);
+    const vid = document.createElement("video");
+    vid.preload = "metadata";
+    vid.onloadedmetadata = () => {
+      URL.revokeObjectURL(url);
+      resolve(Number(vid.duration) || 0);
+    };
+    vid.onerror = () => {
+      URL.revokeObjectURL(url);
+      resolve(0);
+    };
+    vid.src = url;
+  });
 }
 
 function goHomeTop() {
@@ -649,18 +860,28 @@ function openPage(pageName, btnEl) {
   document.querySelectorAll(".nav-btn").forEach((b) => b.classList.remove("active"));
   if (btnEl) btnEl.classList.add("active");
 
-  if (pageName === "home") loadNews();
+  if (pageName === "home") {
+    loadNews();
+    refreshUnreadBadge();
+  }
   if (pageName === "reels") loadReels();
   if (pageName === "objects") loadNewObjects();
-  if (pageName === "admin" && isAdminUser) loadAdminDashboard();
+  if (pageName === "upload") updateUploadGate();
+  if (pageName === "profile") {
+    renderProfileSection();
+    loadProfileVideos();
+    loadContactsBox();
+  }
+  if (pageName === "admin" && isAdminUser && typeof loadAdminDashboard === "function") {
+    loadAdminDashboard();
+  }
 }
 
-/* 5 SLAYD */
+/* 5 SLAYD (STREKLASIZ) */
 async function loadTopSlides() {
   const track = document.getElementById("top-slider-track");
   const dots = document.getElementById("slider-dots");
   if (!track || !dots) return;
-
   if (slideAutoTimer) clearInterval(slideAutoTimer);
 
   const nowIso = new Date().toISOString();
@@ -696,9 +917,7 @@ async function loadTopSlides() {
     )
     .join("");
 
-  dots.innerHTML = slides
-    .map((_, idx) => `<span class="dot ${idx === 0 ? "active" : ""}"></span>`)
-    .join("");
+  dots.innerHTML = slides.map((_, idx) => `<span class="dot ${idx === 0 ? "active" : ""}"></span>`).join("");
 
   track.onscroll = () => {
     const activeIdx = Math.round(track.scrollLeft / Math.max(track.clientWidth, 1));
@@ -706,14 +925,10 @@ async function loadTopSlides() {
     dots.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("active", i === activeIdx));
   };
 
-  slideAutoTimer = setInterval(() => moveSlide(1), 4500);
-}
-
-function moveSlide(step) {
-  const track = document.getElementById("top-slider-track");
-  if (!track || slideCount <= 1) return;
-  slideIndex = (slideIndex + step + slideCount) % slideCount;
-  track.scrollTo({ left: slideIndex * track.clientWidth, behavior: "smooth" });
+  slideAutoTimer = setInterval(() => {
+    slideIndex = (slideIndex + 1) % slideCount;
+    track.scrollTo({ left: slideIndex * track.clientWidth, behavior: "smooth" });
+  }, 4500);
 }
 
 async function handleSlideClick(slotNumber, linkUrl) {
@@ -728,6 +943,7 @@ function selectCategory(el, cat) {
   currentCategory = cat;
   document.querySelectorAll(".chip").forEach((c) => c.classList.remove("active"));
   el.classList.add("active");
+  updateFeedBanner();
   loadNews();
 }
 
@@ -747,10 +963,168 @@ function matchesLocationFilter(itemRegion, regIdVal, distVal) {
   return itemRegion === regUz || itemRegion.startsWith(`${regUz} — `);
 }
 
+function getReadSet() {
+  try {
+    return new Set(JSON.parse(localStorage.getItem("kun24_read_ids") || "[]"));
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function markAsRead(id) {
+  const set = getReadSet();
+  set.add(String(id));
+  localStorage.setItem("kun24_read_ids", JSON.stringify([...set]));
+  refreshUnreadBadge();
+}
+
+async function refreshUnreadBadge() {
+  const btn = document.getElementById("unread-badge-btn");
+  const numEl = document.getElementById("unread-count-num");
+  if (!btn || !numEl) return;
+
+  const nowIso = new Date().toISOString();
+  const { data } = await db
+    .from("news")
+    .select("id")
+    .eq("status", "approved")
+    .gt("expires_at", nowIso)
+    .limit(50);
+
+  const readSet = getReadSet();
+  const unread = (data || []).filter((r) => !readSet.has(String(r.id))).length;
+
+  if (unread > 0) {
+    numEl.textContent = String(unread);
+    btn.style.display = "inline-flex";
+  } else {
+    btn.style.display = "none";
+  }
+}
+
+function markAllReadAndScroll() {
+  const allIds = [...Object.keys(loadedNewsMap), ...Object.keys(loadedReelsMap)];
+  const set = getReadSet();
+  allIds.forEach((id) => set.add(String(id)));
+  localStorage.setItem("kun24_read_ids", JSON.stringify([...set]));
+  document.querySelectorAll(".unread-dot").forEach((el) => el.remove());
+  refreshUnreadBadge();
+}
+
+function buildReactionsHtml(item) {
+  const rx = item.reactions || {};
+  const myChoice = localStorage.getItem(`kun24_rx_${item.id}`) || "";
+  return `
+    <div class="reactions-bar">
+      ${REACTION_KEYS.map((r) => {
+        const cnt = Number(rx[r.key] || 0);
+        const activeClass = myChoice === r.key ? "active" : "";
+        return `<button type="button" class="react-btn ${activeClass}" onclick="toggleReaction('${item.id}', '${r.key}', this)">${r.emoji} <span>${cnt}</span></button>`;
+      }).join("")}
+    </div>`;
+}
+
+async function toggleReaction(itemId, key, btnEl) {
+  const prevChoice = localStorage.getItem(`kun24_rx_${itemId}`) || "";
+  const item = loadedNewsMap[itemId] || loadedReelsMap[itemId];
+  if (!item) return;
+
+  const rx = { ...(item.reactions || {}) };
+  rx[prevChoice] = Math.max(0, Number(rx[prevChoice] || 0) - 1);
+
+  if (prevChoice === key) {
+    localStorage.removeItem(`kun24_rx_${itemId}`);
+  } else {
+    rx[key] = Number(rx[key] || 0) + 1;
+    localStorage.setItem(`kun24_rx_${itemId}`, key);
+  }
+
+  item.reactions = rx;
+
+  const bar = btnEl.parentElement;
+  if (bar) {
+    bar.outerHTML = buildReactionsHtml(item);
+  }
+
+  await db.from("news").update({ reactions: rx }).eq("id", itemId);
+}
+
+async function openDetailModal(itemId, sourceType = "news") {
+  const item = sourceType === "reel" ? loadedReelsMap[itemId] : loadedNewsMap[itemId];
+  if (!item) return;
+
+  markAsRead(itemId);
+
+  const nextViews = Number(item.views_count || 0) + 1;
+  item.views_count = nextViews;
+  const viewDom = document.getElementById(`views-${itemId}`);
+  if (viewDom) viewDom.textContent = String(nextViews);
+
+  db.from("news").update({ views_count: nextViews }).eq("id", itemId).then(() => {});
+
+  const title = pickLocalized(item.title_uz, item.title_ru);
+  const content = pickLocalized(item.content_uz, item.content_ru);
+  const mediaHtml = item.media_url
+    ? item.media_type === "video"
+      ? `<video class="news-media" src="${item.media_url}" controls autoplay playsinline style="border-radius:12px;margin-bottom:12px;"></video>`
+      : `<img class="news-media" src="${item.media_url}" alt="${title}" style="border-radius:12px;margin-bottom:12px;" />`
+    : "";
+
+  document.getElementById("modal-tag").textContent = formatLocationDisplay(item.region);
+  document.getElementById("modal-body-content").innerHTML = `
+    ${mediaHtml}
+    <h2 class="news-title" style="font-size:18px;margin-bottom:10px;">${title}</h2>
+    <p class="news-text" style="white-space:pre-line;color:var(--text-primary);">${content}</p>
+    <div class="news-footer-meta" style="margin-top:14px;">
+      <span>${new Date(item.created_at).toLocaleString()}</span>
+      <span>👁 ${nextViews}</span>
+    </div>`;
+
+  document.getElementById("news-detail-modal").classList.add("open");
+}
+
+function closeDetailModal(e) {
+  if (e && e.target !== e.currentTarget) return;
+  document.getElementById("news-detail-modal").classList.remove("open");
+}
+
+function renderShortNewsCard(item, sourceType = "news") {
+  const title = pickLocalized(item.title_uz, item.title_ru);
+  const fullText = pickLocalized(item.content_uz, item.content_ru);
+  const shortText = fullText.length > 135 ? fullText.slice(0, 135).trim() + "..." : fullText;
+  const isUnread = !getReadSet().has(String(item.id));
+
+  const mediaHtml = item.media_url
+    ? item.media_type === "video"
+      ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>`
+      : `<img class="news-media" src="${item.media_url}" alt="${title}" loading="lazy" onclick="openDetailModal('${item.id}', '${sourceType}')" style="cursor:pointer;" />`
+    : "";
+
+  return `
+    <article class="news-card" id="card-${item.id}">
+      ${mediaHtml}
+      <div class="news-body">
+        <div class="news-top-row">
+          <span class="tag-badge">${formatLocationDisplay(item.region)}</span>
+          ${isUnread ? `<span class="unread-dot">${t("unread_label")}</span>` : ""}
+        </div>
+        <h3 class="news-title" onclick="openDetailModal('${item.id}', '${sourceType}')" style="cursor:pointer;">${title}</h3>
+        <p class="news-excerpt">${shortText}</p>
+        <button type="button" class="detail-link-btn" onclick="openDetailModal('${item.id}', '${sourceType}')">${t("details_btn")} →</button>
+        ${buildReactionsHtml(item)}
+        <div class="news-footer-meta">
+          <span>${new Date(item.created_at).toLocaleDateString()}</span>
+          <span class="views-pill">👁 <span id="views-${item.id}">${Number(item.views_count || 0)}</span></span>
+        </div>
+      </div>
+    </article>`;
+}
+
 async function loadNews() {
   const feed = document.getElementById("news-feed");
   if (!feed) return;
   feed.innerHTML = `<div class="loader">${t("loading")}</div>`;
+  updateFeedBanner();
 
   const regIdVal = document.getElementById("home-region-filter")?.value || "ALL";
   const distVal = document.getElementById("home-district-filter")?.value || "ALL";
@@ -759,13 +1133,15 @@ async function loadNews() {
   let query = db
     .from("news")
     .select("*")
-    .eq("is_approved", true)
+    .eq("status", "approved")
     .gt("expires_at", nowIso)
     .order("is_pinned", { ascending: false })
     .order("created_at", { ascending: false })
     .limit(60);
 
-  if (currentCategory !== "ALL") query = query.eq("category", currentCategory);
+  if (currentCategory !== "ALL") {
+    query = query.eq("category", currentCategory);
+  }
 
   const { data: rawNews, error } = await query;
   if (error) {
@@ -774,6 +1150,8 @@ async function loadNews() {
   }
 
   const newsList = (rawNews || []).filter((n) => matchesLocationFilter(n.region || "", regIdVal, distVal));
+  loadedNewsMap = {};
+  newsList.forEach((n) => (loadedNewsMap[n.id] = n));
 
   const { data: adsList } = await db
     .from("feed_ads")
@@ -790,26 +1168,7 @@ async function loadNews() {
   let adIndex = 0;
 
   newsList.forEach((item, index) => {
-    const title = pickLocalized(item.title_uz, item.title_ru);
-    const content = pickLocalized(item.content_uz, item.content_ru);
-    const mediaHtml = item.media_url
-      ? item.media_type === "video"
-        ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>`
-        : `<img class="news-media" src="${item.media_url}" alt="${title}" loading="lazy" />`
-      : "";
-
-    html += `
-      <article class="news-card">
-        ${mediaHtml}
-        <div class="news-body">
-          <div class="news-meta">
-            <span class="tag-badge">${formatLocationDisplay(item.region)}</span>
-            <span>${new Date(item.created_at).toLocaleDateString()}</span>
-          </div>
-          <h3 class="news-title">${title}</h3>
-          <p class="news-text">${content}</p>
-        </div>
-      </article>`;
+    html += renderShortNewsCard(item, "news");
 
     if ((index + 1) % 4 === 0 && adsList && adsList.length > 0) {
       const ad = adsList[adIndex % adsList.length];
@@ -841,7 +1200,7 @@ async function loadReels() {
     .from("news")
     .select("*")
     .eq("category", "local")
-    .eq("is_approved", true)
+    .eq("status", "approved")
     .gt("expires_at", nowIso)
     .order("created_at", { ascending: false });
 
@@ -851,29 +1210,15 @@ async function loadReels() {
   }
 
   const filtered = (data || []).filter((n) => matchesLocationFilter(n.region || "", regIdVal, distVal));
+  loadedReelsMap = {};
+  filtered.forEach((r) => (loadedReelsMap[r.id] = r));
+
   if (!filtered.length) {
     container.innerHTML = `<div class="loader">${t("empty_reels")}</div>`;
     return;
   }
 
-  container.innerHTML = filtered
-    .map((item) => {
-      const title = pickLocalized(item.title_uz, item.title_ru);
-      const content = pickLocalized(item.content_uz, item.content_ru);
-      return `
-        <article class="news-card">
-          ${item.media_url ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>` : ""}
-          <div class="news-body">
-            <div class="news-meta">
-              <span class="tag-badge">${formatLocationDisplay(item.region)}</span>
-              <span>${t("days_30")}</span>
-            </div>
-            <h3 class="news-title">${title}</h3>
-            <p class="news-text">${content}</p>
-          </div>
-        </article>`;
-    })
-    .join("");
+  container.innerHTML = filtered.map((item) => renderShortNewsCard(item, "reel")).join("");
 }
 
 async function loadNewObjects() {
@@ -921,12 +1266,12 @@ async function loadNewObjects() {
         <article class="news-card">
           ${mediaHtml}
           <div class="news-body">
-            <div class="news-meta">
+            <div class="news-top-row">
               <span class="tag-badge">${formatLocationDisplay(obj.region)}</span>
-              <span>${t("new_obj_badge")}</span>
+              <span style="font-size:12px;color:var(--text-muted);">${t("new_obj_badge")}</span>
             </div>
             <h3 class="news-title">${obj.title}</h3>
-            <p class="news-text">${obj.description}</p>
+            <p class="news-excerpt">${obj.description}</p>
             ${linkBtn}
           </div>
         </article>`;
@@ -934,8 +1279,14 @@ async function loadNewObjects() {
     .join("");
 }
 
+/* FOYDALANUVCHI REPORTAJI (3 DAQIQA LIMIT + ADMIN TASDIQLAGACHA KUTILADI) */
 async function submitUserReport(e) {
   e.preventDefault();
+  if (!userProfile || !userProfile.full_name || !userProfile.age) {
+    updateUploadGate();
+    return;
+  }
+
   const submitBtn = e.target.querySelector("button[type='submit']");
   const locationStr = getSelectedLocationString("rep-region", "rep-district");
   const title = document.getElementById("rep-title").value.trim();
@@ -944,11 +1295,19 @@ async function submitUserReport(e) {
 
   if (!file) return;
 
+  const durationSec = await getVideoDurationSec(file);
+  if (durationSec > 180) {
+    alert("Video 3 daqiqadan (180 soniya) uzun bo'lmasligi kerak!");
+    return;
+  }
+
   try {
     submitBtn.disabled = true;
     submitBtn.textContent = t("uploading");
 
     const mediaUrl = await uploadFileToStorage(file, "reports");
+    const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+
     const { error } = await db.from("news").insert({
       category: "local",
       region: locationStr,
@@ -956,276 +1315,22 @@ async function submitUserReport(e) {
       content_uz: content,
       media_url: mediaUrl,
       media_type: "video",
-      author_id: currentUser?.id || null,
-      is_approved: true
+      author_id: currentUser.id,
+      status: "pending",
+      is_approved: false,
+      expires_at: expiresAt
     });
 
     if (error) throw new Error(error.message);
 
     e.target.reset();
     initRegionSelectors();
-    const reelsNav = document.querySelector('.nav-btn[data-page="reels"]');
-    openPage("reels", reelsNav);
+    alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada ko'rinadi.");
+    openPage("profile", document.querySelector('.nav-btn[data-page="profile"]'));
   } catch (err) {
     alert(err.message);
   } finally {
     submitBtn.disabled = false;
     submitBtn.textContent = t("btn_submit_rep");
   }
-}
-
-/* ADMIN */
-function switchAdminTab(btnEl, tabName) {
-  document.querySelectorAll(".a-tab").forEach((tab) => tab.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
-
-  document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("active"));
-  document.getElementById(`admin-tab-${tabName}`)?.classList.add("active");
-}
-
-async function loadAdminDashboard() {
-  if (!isAdminUser) return;
-
-  const [{ count: uCount }, { count: nCount }, { count: oCount }] = await Promise.all([
-    db.from("users").select("*", { count: "exact", head: true }),
-    db.from("news").select("*", { count: "exact", head: true }),
-    db.from("new_objects").select("*", { count: "exact", head: true })
-  ]);
-
-  document.getElementById("stat-users").textContent = uCount || 0;
-  document.getElementById("stat-news").textContent = nCount || 0;
-  document.getElementById("stat-objects").textContent = oCount || 0;
-
-  await loadAdminLists();
-}
-
-async function loadAdminLists() {
-  const { data: slides } = await db.from("top_slides").select("*").order("slot_number");
-  document.getElementById("adm-slides-list").innerHTML = (slides || [])
-    .map(
-      (s) => `
-      <div class="admin-item">
-        <span>#${s.slot_number} (${new Date(s.expires_at).toLocaleDateString()})</span>
-        <button class="del-btn" onclick="deleteRow('top_slides', 'slot_number', ${s.slot_number})">${t("delete_btn")}</button>
-      </div>`
-    )
-    .join("");
-
-  const { data: ads } = await db.from("feed_ads").select("*").order("created_at", { ascending: false });
-  document.getElementById("adm-feedads-list").innerHTML = (ads || [])
-    .map(
-      (a) => `
-      <div class="admin-item">
-        <span>${a.title}</span>
-        <button class="del-btn" onclick="deleteRow('feed_ads', 'id', '${a.id}')">${t("delete_btn")}</button>
-      </div>`
-    )
-    .join("");
-
-  const { data: objs } = await db.from("new_objects").select("*").order("created_at", { ascending: false });
-  document.getElementById("adm-objects-list").innerHTML = (objs || [])
-    .map(
-      (o) => `
-      <div class="admin-item">
-        <span>[${formatLocationDisplay(o.region)}] ${o.title}</span>
-        <button class="del-btn" onclick="deleteRow('new_objects', 'id', '${o.id}')">${t("delete_btn")}</button>
-      </div>`
-    )
-    .join("");
-
-  const { data: newsRows } = await db.from("news").select("*").order("created_at", { ascending: false }).limit(25);
-  document.getElementById("adm-news-list").innerHTML = (newsRows || [])
-    .map(
-      (n) => `
-      <div class="admin-item">
-        <span>${pickLocalized(n.title_uz, n.title_ru)}</span>
-        <button class="del-btn" onclick="deleteRow('news', 'id', '${n.id}')">${t("delete_btn")}</button>
-      </div>`
-    )
-    .join("");
-}
-
-async function saveAdminNews(e) {
-  e.preventDefault();
-  if (!isAdminUser) return;
-
-  const submitBtn = e.target.querySelector("button[type='submit']");
-  const category = document.getElementById("adm-news-cat").value;
-  const locationStr = getSelectedLocationString("adm-news-region", "adm-news-district");
-  const titleUz = document.getElementById("adm-news-title-uz").value.trim();
-  const titleRu = document.getElementById("adm-news-title-ru").value.trim();
-  const contentUz = document.getElementById("adm-news-content-uz").value.trim();
-  const contentRu = document.getElementById("adm-news-content-ru").value.trim();
-  const file = document.getElementById("adm-news-media-file").files?.[0];
-
-  try {
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("uploading");
-
-    let mediaUrl = "";
-    let mediaType = null;
-    if (file) {
-      mediaUrl = await uploadFileToStorage(file, "news");
-      mediaType = file.type.startsWith("video/") ? "video" : "image";
-    }
-
-    const { error } = await db.from("news").insert({
-      category,
-      region: locationStr,
-      title_uz: titleUz,
-      title_ru: titleRu,
-      content_uz: contentUz,
-      content_ru: contentRu,
-      media_url: mediaUrl,
-      media_type: mediaType,
-      author_id: ADMIN_TELEGRAM_ID,
-      is_approved: true
-    });
-
-    if (error) throw new Error(error.message);
-
-    e.target.reset();
-    initRegionSelectors();
-    loadAdminDashboard();
-    loadNews();
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("btn_pub_news");
-  }
-}
-
-async function saveTopSlide(e) {
-  e.preventDefault();
-  if (!isAdminUser) return;
-
-  const submitBtn = e.target.querySelector("button[type='submit']");
-  const slot = Number(document.getElementById("adm-slide-slot").value);
-  const file = document.getElementById("adm-slide-img-file").files?.[0];
-  const link = document.getElementById("adm-slide-link").value.trim();
-  const days = Number(document.getElementById("adm-slide-days").value);
-  const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-
-  if (!file) return;
-
-  try {
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("uploading");
-
-    const imgUrl = await uploadFileToStorage(file, "slides");
-    const { error } = await db.from("top_slides").upsert({
-      slot_number: slot,
-      image_url: imgUrl,
-      link_url: link,
-      expires_at: expiresAt
-    });
-
-    if (error) throw new Error(error.message);
-
-    e.target.reset();
-    loadTopSlides();
-    loadAdminLists();
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("btn_save_slide");
-  }
-}
-
-async function saveFeedAd(e) {
-  e.preventDefault();
-  if (!isAdminUser) return;
-
-  const submitBtn = e.target.querySelector("button[type='submit']");
-  const title = document.getElementById("adm-ad-title").value.trim();
-  const desc = document.getElementById("adm-ad-desc").value.trim();
-  const file = document.getElementById("adm-ad-img-file").files?.[0];
-  const link = document.getElementById("adm-ad-link").value.trim();
-  const days = Number(document.getElementById("adm-ad-days").value);
-  const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-
-  try {
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("uploading");
-
-    let imgUrl = "";
-    if (file) {
-      imgUrl = await uploadFileToStorage(file, "ads");
-    }
-
-    const { error } = await db.from("feed_ads").insert({
-      title,
-      description: desc,
-      image_url: imgUrl,
-      link_url: link,
-      expires_at: expiresAt
-    });
-
-    if (error) throw new Error(error.message);
-
-    e.target.reset();
-    loadAdminLists();
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("btn_add_ad");
-  }
-}
-
-async function saveNewObject(e) {
-  e.preventDefault();
-  if (!isAdminUser) return;
-
-  const submitBtn = e.target.querySelector("button[type='submit']");
-  const locationStr = getSelectedLocationString("adm-obj-region", "adm-obj-district");
-  const title = document.getElementById("adm-obj-title").value.trim();
-  const desc = document.getElementById("adm-obj-desc").value.trim();
-  const file = document.getElementById("adm-obj-media-file").files?.[0];
-  const link = document.getElementById("adm-obj-link").value.trim();
-  const days = Number(document.getElementById("adm-obj-days").value);
-  const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
-
-  if (!file) return;
-
-  try {
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("uploading");
-
-    const mediaUrl = await uploadFileToStorage(file, "objects");
-    const mediaType = file.type.startsWith("video/") ? "video" : "image";
-
-    const { error } = await db.from("new_objects").insert({
-      region: locationStr,
-      title,
-      description: desc,
-      media_type: mediaType,
-      media_url: mediaUrl,
-      address_or_link: link,
-      is_paid_active: true,
-      expires_at: expiresAt
-    });
-
-    if (error) throw new Error(error.message);
-
-    e.target.reset();
-    initRegionSelectors();
-    loadAdminDashboard();
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("btn_add_obj");
-  }
-}
-
-async function deleteRow(tableName, column, value) {
-  if (!isAdminUser) return;
-  if (!confirm("Rostdan ham o'chirmoqchimisiz?")) return;
-  const { error } = await db.from(tableName).delete().eq(column, value);
-  if (error) return alert(error.message);
-  loadAdminDashboard();
-  loadTopSlides();
 }
