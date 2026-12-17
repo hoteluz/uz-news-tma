@@ -58,13 +58,30 @@ function resetAdminNewsForm() {
     }
   });
 
-  if (typeof initRegionSelectors === "function") {
-    initRegionSelectors();
+  const regSel = document.getElementById("adm-news-region");
+  if (regSel && [...regSel.options].some((o) => o.value === "uzbekistan")) {
+    regSel.value = "uzbekistan";
+    if (typeof syncDistrictSelect === "function") {
+      syncDistrictSelect("adm-news-region", "adm-news-district", "adm-news-district-wrap", true);
+    }
   }
 }
 
 function cancelEditNews() {
   resetAdminNewsForm();
+}
+
+function resolveAdminNewsRegion() {
+  const regIdVal = document.getElementById("adm-news-region")?.value || "uzbekistan";
+  if (regIdVal === "uzbekistan" || regIdVal === "ALL") {
+    return "O'zbekiston (Respublika)";
+  }
+  const regionObj = typeof REGIONS_DATA !== "undefined" ? REGIONS_DATA.find((r) => r.id === regIdVal) : null;
+  const distVal = document.getElementById("adm-news-district")?.value;
+  if (distVal && distVal !== "ALL") {
+    return `${regionObj ? regionObj.uz_lat : regIdVal} — ${distVal}`;
+  }
+  return regionObj ? regionObj.uz_lat : regIdVal;
 }
 
 async function saveAdminNews(e) {
@@ -73,10 +90,7 @@ async function saveAdminNews(e) {
   const submitBtn = document.getElementById("adm-news-submit-btn") || form.querySelector("button[type='submit']");
 
   const category = document.getElementById("adm-news-cat")?.value || "uzbekistan";
-  const region =
-    typeof getSelectedLocationString === "function"
-      ? getSelectedLocationString("adm-news-region", "adm-news-district")
-      : document.getElementById("adm-news-region")?.value || "O'zbekiston (Respublika)";
+  const region = resolveAdminNewsRegion();
 
   const titleUz = (document.getElementById("adm-news-title-uz")?.value || "").trim();
   const contentUz = (document.getElementById("adm-news-content-uz")?.value || "").trim();
@@ -135,7 +149,6 @@ async function saveAdminNews(e) {
       title_ru: titleRu,
       content_ru: contentRu,
       media_url: finalMediaUrl,
-      video_url: videoUrl,
       media_type: finalMediaType,
       status: "approved",
       is_approved: true
@@ -146,18 +159,28 @@ async function saveAdminNews(e) {
       payload.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
     }
 
+    // Agar bazada video_url ustuni mavjud bo'lsa uni ham qo'shamiz
+    const payloadWithVideo = videoUrl ? { ...payload, video_url: videoUrl } : payload;
+
     let dbError = null;
     if (existingId) {
-      const { error } = await db.from("news").update(payload).eq("id", existingId);
-      dbError = error;
+      const res = await db.from("news").update(payloadWithVideo).eq("id", existingId);
+      dbError = res.error;
+      if (dbError && String(dbError.message || "").includes("video_url")) {
+        const retry = await db.from("news").update(payload).eq("id", existingId);
+        dbError = retry.error;
+      }
     } else {
-      const { error } = await db.from("news").insert(payload);
-      dbError = error;
+      const res = await db.from("news").insert(payloadWithVideo);
+      dbError = res.error;
+      if (dbError && String(dbError.message || "").includes("video_url")) {
+        const retry = await db.from("news").insert(payload);
+        dbError = retry.error;
+      }
     }
 
     if (dbError) throw new Error(dbError.message);
 
-    // Formani va preview larni to'liq tozalash
     resetAdminNewsForm();
 
     await loadAdminStats();
