@@ -317,6 +317,7 @@ const I18N = {
     cat_all: "Barchasi",
     cat_uz: "O'zbekiston yangiliklari",
     cat_world: "Dunyo yangiliklari",
+    cat_sport: "Sport yangiliklari",
     cat_local: "Xalq reportaj",
     btn_back: "Orqaga",
     reels_title: "Xalq reportajlari",
@@ -371,6 +372,7 @@ const I18N = {
     cat_all: "Барчаси",
     cat_uz: "Ўзбекистон янгиликлари",
     cat_world: "Дунё янгиликлари",
+    cat_sport: "Спорт янгиликлари",
     cat_local: "Халқ репортаж",
     btn_back: "Орқага",
     reels_title: "Халқ репортажлари",
@@ -425,6 +427,7 @@ const I18N = {
     cat_all: "Все",
     cat_uz: "Узбекистон янгиликлари",
     cat_world: "Дунё янгиликлари",
+    cat_sport: "Новости спорта",
     cat_local: "Народный репортаж",
     btn_back: "Назад",
     reels_title: "Народные репортажи",
@@ -1234,7 +1237,21 @@ async function loadNews() {
     return;
   }
 
-  const newsList = (rawNews || []).filter((n) => matchesLocationFilter(n.region || "", regIdVal, distVal));
+  const newsList = (rawNews || []).filter((n) => {
+    if (currentCategory === "sport") {
+      // Dunyo bo'yicha sport yangiliklari: hudud tanlanmagan bo'lsa barchasi, tanlangan bo'lsa shu hudud yoki xalqaro/dunyo sporti
+      if (regIdVal === "ALL") return true;
+      const isGlobalOrWorld =
+        !n.region ||
+        n.region === "ALL" ||
+        n.region === "O'zbekiston (Respublika)" ||
+        n.region.toLowerCase().includes("dunyo") ||
+        n.region.toLowerCase().includes("world");
+      return matchesLocationFilter(n.region || "", regIdVal, distVal) || isGlobalOrWorld;
+    }
+    return matchesLocationFilter(n.region || "", regIdVal, distVal);
+  });
+
   loadedNewsMap = {};
   newsList.forEach((n) => (loadedNewsMap[n.id] = n));
 
@@ -1417,4 +1434,4 @@ async function submitUserReport(e) {
     submitBtn.disabled = false;
     submitBtn.textContent = t("btn_submit_rep");
   }
-  }
+}
