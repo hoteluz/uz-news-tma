@@ -11,12 +11,55 @@ async function loadAdminDashboard() {
   await loadAdminContactsForm();
 }
 
-function switchAdminTab(btnEl, tabKey) {
-  document.querySelectorAll(".a-tab").forEach((b) => b.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
+function normalizeAdminTabKey(tabKey = "") {
+  const k = String(tabKey || "").trim().toLowerCase();
+  if (k === "report" || k === "local" || k === "reels") return "reports";
+  if (k === "feedads" || k === "ad") return "ads";
+  if (k === "slide") return "slides";
+  if (k === "object") return "objects";
+  if (k === "contact") return "contacts";
+  return k;
+}
 
-  document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("active"));
-  document.getElementById(`admin-tab-${tabKey}`)?.classList.add("active");
+async function switchAdminTab(btnEl, tabKey) {
+  const normalized = normalizeAdminTabKey(tabKey);
+
+  document.querySelectorAll(".a-tab, .admin-tab-btn").forEach((b) => {
+    b.classList.remove("active");
+  });
+  if (btnEl) {
+    btnEl.classList.add("active");
+  }
+
+  document.querySelectorAll(".admin-panel, [id^='admin-tab-'], [id^='adm-tab-']").forEach((p) => {
+    p.classList.remove("active");
+    p.style.display = "none";
+  });
+
+  const targetPanel =
+    document.getElementById(`admin-tab-${normalized}`) ||
+    document.getElementById(`adm-tab-${normalized}`) ||
+    document.getElementById(`admin-tab-${tabKey}`) ||
+    document.getElementById(`adm-tab-${tabKey}`);
+
+  if (targetPanel) {
+    targetPanel.classList.add("active");
+    targetPanel.style.display = "block";
+  }
+
+  if (normalized === "reports") {
+    await loadAdminReportsList();
+  } else if (normalized === "news") {
+    await loadAdminNewsList();
+  } else if (normalized === "slides") {
+    await loadAdminSlidesList();
+  } else if (normalized === "ads") {
+    await loadAdminFeedAdsList();
+  } else if (normalized === "objects") {
+    await loadAdminObjectsList();
+  } else if (normalized === "contacts") {
+    await loadAdminContactsForm();
+  }
 }
 
 async function loadAdminStats() {
@@ -27,10 +70,15 @@ async function loadAdminStats() {
     db.from("new_objects").select("id", { count: "exact", head: true })
   ]);
 
-  document.getElementById("stat-users").textContent = String(uRes.count ?? 0);
-  document.getElementById("stat-news").textContent = String(nRes.count ?? 0);
-  document.getElementById("stat-reports").textContent = String(rRes.count ?? 0);
-  document.getElementById("stat-objects").textContent = String(oRes.count ?? 0);
+  const uEl = document.getElementById("stat-users");
+  const nEl = document.getElementById("stat-news");
+  const rEl = document.getElementById("stat-reports");
+  const oEl = document.getElementById("stat-objects");
+
+  if (uEl) uEl.textContent = String(uRes.count ?? 0);
+  if (nEl) nEl.textContent = String(nRes.count ?? 0);
+  if (rEl) rEl.textContent = String(rRes.count ?? 0);
+  if (oEl) oEl.textContent = String(oRes.count ?? 0);
 }
 
 function resetAdminNewsForm() {
@@ -159,7 +207,6 @@ async function saveAdminNews(e) {
       payload.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
     }
 
-    // Agar bazada video_url ustuni mavjud bo'lsa uni ham qo'shamiz
     const payloadWithVideo = videoUrl ? { ...payload, video_url: videoUrl } : payload;
 
     let dbError = null;
@@ -298,12 +345,26 @@ async function deleteAdminNews(id) {
   if (editingNewsId === id) resetAdminNewsForm();
   await loadAdminStats();
   await loadAdminNewsList();
+  await loadAdminReportsList();
   if (typeof loadNews === "function") await loadNews();
+  if (typeof loadReels === "function") await loadReels();
+}
+
+function getAdminReportsContainer() {
+  return (
+    document.getElementById("adm-reports-list") ||
+    document.getElementById("admin-reports-list") ||
+    document.getElementById("admin-tab-reports") ||
+    document.getElementById("adm-tab-reports")
+  );
 }
 
 async function loadAdminReportsList() {
-  const listEl = document.getElementById("adm-reports-list");
+  const listEl = getAdminReportsContainer();
   if (!listEl) return;
+
+  listEl.style.display = "block";
+  listEl.innerHTML = `<div class="loader">Reportajlar yuklanmoqda...</div>`;
 
   const { data, error } = await db
     .from("news")
@@ -324,17 +385,20 @@ async function loadAdminReportsList() {
 
   listEl.innerHTML = data
     .map((r) => {
-      const isApp = r.status === "approved" || r.is_approved;
+      const isApp = r.status === "approved" || Boolean(r.is_approved);
       const vidUrl = r.video_url || r.media_url || "";
+      const title = typeof decodeHtmlEntities === "function" ? decodeHtmlEntities(r.title_uz || "Reportaj") : r.title_uz || "Reportaj";
+      const desc = typeof decodeHtmlEntities === "function" ? decodeHtmlEntities(r.content_uz || "") : r.content_uz || "";
       return `
-        <div class="admin-item-card">
-          <div class="admin-item-top">
-            <span>${r.title_uz || "Reportaj"}</span>
+        <div class="admin-item-card" style="padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;background:#fff;">
+          <div class="admin-item-top" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span><b>${title}</b></span>
             <span class="status-pill ${isApp ? "status-approved" : "status-pending"}">${isApp ? "Tasdiqlangan" : "Kutilmoqda"}</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${formatLocationDisplay(r.region)} • ${formatExactDateTime(r.created_at)}</div>
-          ${vidUrl ? `<video src="${vidUrl}" controls playsinline preload="metadata" style="width:100%;max-height:200px;border-radius:8px;margin-bottom:8px;"></video>` : ""}
-          <div class="admin-actions">
+          <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">${formatLocationDisplay(r.region)} • ${formatExactDateTime(r.created_at)}</div>
+          ${desc ? `<div style="font-size:13px;margin-bottom:8px;">${desc}</div>` : ""}
+          ${vidUrl ? `<video src="${vidUrl}" controls playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:8px;margin-bottom:8px;"></video>` : ""}
+          <div class="admin-actions" style="display:flex;gap:8px;">
             ${!isApp ? `<button type="button" class="btn-approve" onclick="approveReport('${r.id}')">Tasdiqlash</button>` : ""}
             <button type="button" class="btn-del" onclick="deleteAdminNews('${r.id}')">O'chirish</button>
           </div>
@@ -344,18 +408,30 @@ async function loadAdminReportsList() {
 }
 
 async function approveReport(id) {
-  const { error } = await db
-    .from("news")
-    .update({ status: "approved", is_approved: true })
-    .eq("id", id);
-  if (error) {
-    alert(error.message);
-    return;
+  try {
+    const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+    const { error } = await db
+      .from("news")
+      .update({
+        status: "approved",
+        is_approved: true,
+        expires_at: expiresAt
+      })
+      .eq("id", id);
+
+    if (error) {
+      alert("Tasdiqlashda xato: " + error.message);
+      return;
+    }
+
+    alert("Reportaj tasdiqlandi!");
+    await loadAdminStats();
+    await loadAdminReportsList();
+    if (typeof loadReels === "function") await loadReels();
+    if (typeof loadNews === "function") await loadNews();
+  } catch (err) {
+    alert("Xato: " + err.message);
   }
-  await loadAdminStats();
-  await loadAdminReportsList();
-  if (typeof loadReels === "function") await loadReels();
-  if (typeof loadNews === "function") await loadNews();
 }
 
 async function saveTopSlide(e) {
