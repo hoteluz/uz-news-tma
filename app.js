@@ -18,6 +18,7 @@ let currentCategory = "ALL";
 let currentUser = null;
 let isAdminUser = false;
 let userProfile = null;
+let isEditingProfile = false;
 let pageHistory = ["home"];
 let slideIndex = 0;
 let slideCount = 5;
@@ -1121,6 +1122,7 @@ async function initSessionAndProfile() {
     .maybeSingle();
 
   userProfile = prof || null;
+  isEditingProfile = false;
   renderProfileSection();
   updateUploadGate();
 }
@@ -1134,12 +1136,32 @@ function updateUploadGate() {
   if (form) form.style.display = hasProfile ? "flex" : "none";
 }
 
+function getProfileFormElement() {
+  return (
+    document.getElementById("user-profile-form") ||
+    document.getElementById("profile-form") ||
+    document.querySelector("#page-profile form")
+  );
+}
+
+function toggleProfileEdit(forceOpen = null) {
+  isEditingProfile = typeof forceOpen === "boolean" ? forceOpen : !isEditingProfile;
+  const formEl = getProfileFormElement();
+  if (formEl) {
+    formEl.style.display = isEditingProfile ? "flex" : "none";
+  }
+  renderProfileSection();
+}
+
 function renderProfileSection() {
   const card = document.getElementById("profile-summary-card");
   if (!card) return;
 
-  if (!userProfile) {
+  const formEl = getProfileFormElement();
+
+  if (!userProfile || !userProfile.full_name) {
     card.innerHTML = `<div style="font-size:13.5px;color:var(--text-secondary);">Hozirça profil tóldirilmagan. Pastdagi formadan róyxatdan ótiń.</div>`;
+    if (formEl) formEl.style.display = "flex";
     return;
   }
 
@@ -1149,13 +1171,22 @@ function renderProfileSection() {
     : `<div class="avatar-placeholder">${(displayFullName || "U").slice(0, 1).toUpperCase()}</div>`;
 
   card.innerHTML = `
-    <div class="profile-header">
-      ${avatarHtml}
-      <div>
-        <div style="font-size:16px;font-weight:800;">${displayFullName} (${userProfile.age} yoş)</div>
-        <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${formatLocationDisplay(userProfile.region)}</div>
+    <div class="profile-header" style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+      <div style="display:flex;align-items:center;gap:12px;">
+        ${avatarHtml}
+        <div>
+          <div style="font-size:16px;font-weight:800;">${displayFullName} (${userProfile.age} yoş)</div>
+          <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${formatLocationDisplay(userProfile.region)}</div>
+        </div>
       </div>
+      <button type="button" class="btn-secondary" style="padding:7px 12px;font-size:12.5px;" onclick="toggleProfileEdit()">
+        ${isEditingProfile ? "Yopish" : "Tahrirlash"}
+      </button>
     </div>`;
+
+  if (formEl) {
+    formEl.style.display = isEditingProfile ? "flex" : "none";
+  }
 
   const nameInp = document.getElementById("prof-name");
   const ageInp = document.getElementById("prof-age");
@@ -1193,6 +1224,7 @@ async function saveUserProfile(e) {
     if (error) throw new Error(error.message);
 
     userProfile = payload;
+    isEditingProfile = false;
     renderProfileSection();
     updateUploadGate();
     alert("Profil saqlandi!");
@@ -1201,6 +1233,28 @@ async function saveUserProfile(e) {
   } finally {
     btn.disabled = false;
     btn.textContent = t("btn_save_profile");
+  }
+}
+
+async function deleteMyVideo(videoId) {
+  if (!videoId) return;
+  const ok = confirm("Ushbu videoni rostdan ham o‘chirmoqchimisiz?");
+  if (!ok) return;
+
+  try {
+    const { error } = await db
+      .from("news")
+      .delete()
+      .eq("id", videoId)
+      .eq("author_id", currentUser.id);
+
+    if (error) throw new Error(error.message);
+    alert("Video o‘chirildi!");
+    await loadProfileVideos();
+    await loadReels();
+    await loadNews();
+  } catch (err) {
+    alert("O‘chirishda xato: " + err.message);
   }
 }
 
@@ -1238,11 +1292,16 @@ async function loadProfileVideos() {
       const stText = isApp ? "Tasdiqlangan" : "Kutilmoqda";
       return `
         <div class="admin-item-card">
-          <div class="admin-item-top">
+          <div class="admin-item-top" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
             <span>${getDisplayTextByLang(v, "title")}</span>
-            <span class="status-pill ${stClass}">${stText}</span>
+            <div style="display:flex;align-items:center;gap:6px;">
+              <span class="status-pill ${stClass}">${stText}</span>
+              <button type="button" onclick="deleteMyVideo('${v.id}')" style="background:#fee2e2;color:#b91c1c;border:none;border-radius:8px;padding:4px 9px;font-size:12px;font-weight:700;cursor:pointer;">
+                O‘chirish
+              </button>
+            </div>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(v.region)} • ${formatExactDateTime(v.created_at)}</div>
+          <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">${formatLocationDisplay(v.region)} • ${formatExactDateTime(v.created_at)}</div>
         </div>`;
     })
     .join("");
