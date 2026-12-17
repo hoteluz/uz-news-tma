@@ -6,11 +6,11 @@
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
   <meta http-equiv="Pragma" content="no-cache" />
   <meta http-equiv="Expires" content="0" />
-  <title>Kun24 — Yangiliklar &amp; Reportajlar</title>
+  <title>KUN24 — Yangiliklar &amp; Reportajlar</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=12" />
+  <link rel="stylesheet" href="style.css?v=20" />
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -54,14 +54,9 @@
     <main class="main-content">
       <!-- 1. ASOSIY SAHIFA -->
       <section id="page-home" class="page active">
+        <!-- 5 TA REKLAMA SLAYDERI (STREKLASIZ) -->
         <div class="slider-wrap">
           <div id="top-slider-track" class="slider-track"></div>
-          <button class="slider-arrow prev" type="button" onclick="moveSlide(-1)" aria-label="Oldingi">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"/></svg>
-          </button>
-          <button class="slider-arrow next" type="button" onclick="moveSlide(1)" aria-label="Keyingi">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"/></svg>
-          </button>
           <div id="slider-dots" class="slider-dots"></div>
         </div>
 
@@ -78,6 +73,7 @@
           </div>
         </div>
 
+        <!-- BO'LIM TUGMALARI -->
         <div class="chips" id="category-chips">
           <button class="chip active" data-cat="ALL" type="button" onclick="selectCategory(this, 'ALL')" data-i18n="cat_all">Barchasi</button>
           <button class="chip" data-cat="uzbekistan" type="button" onclick="selectCategory(this, 'uzbekistan')" data-i18n="cat_uz">O'zbekiston</button>
@@ -85,10 +81,14 @@
           <button class="chip" data-cat="local" type="button" onclick="selectCategory(this, 'local')" data-i18n="cat_local">Xalq reportaj</button>
         </div>
 
+        <!-- BO'LIM SARLAVHASI ("Узбекистон янгиликлари" / "Дунё янгиликлари" / UMUMIY) -->
+        <div id="feed-section-banner" class="feed-banner"></div>
+
+        <!-- YANGILIKLAR LENTASI -->
         <div id="news-feed" class="stack"></div>
       </section>
 
-      <!-- 2. REPORTAJ SAHIFASI (ALOHIDA VILOYAT + SHAHAR/TUMAN FILTRI) -->
+      <!-- 2. REPORTAJ SAHIFASI -->
       <section id="page-reels" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -115,7 +115,7 @@
         <div id="reels-feed" class="stack"></div>
       </section>
 
-      <!-- 3. OBYEKTLAR SAHIFASI (ALOHIDA VILOYAT + SHAHAR/TUMAN FILTRI) -->
+      <!-- 3. OBYEKTLAR SAHIFASI -->
       <section id="page-objects" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -124,7 +124,7 @@
             </svg>
             <h2 data-i18n="obj_title">Yangi ochilgan obyektlar</h2>
           </div>
-          <p data-i18n="obj_sub">Hudud bo'yicha saralash</p>
+          <p data-i18n="obj_sub">Viloyat va tuman bo'yicha saralash</p>
         </div>
 
         <div class="filter-grid">
@@ -142,7 +142,7 @@
         <div id="objects-feed" class="stack"></div>
       </section>
 
-      <!-- 4. YUKLASH SAHIFASI (FAYL TANLASH BILAN) -->
+      <!-- 4. YUKLASH SAHIFASI (PROFIL TEKSHIRUVI + 3 DAQIQALIK VIDEO) -->
       <section id="page-upload" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -151,7 +151,12 @@
             </svg>
             <h2 data-i18n="up_title">Reportaj yuborish</h2>
           </div>
-          <p data-i18n="up_sub">Hududingizdagi yangilik yoki video reportajni yuboring</p>
+          <p data-i18n="up_sub">3 daqiqagacha video reportaj (admin tasdiqlagach chiqadi)</p>
+        </div>
+
+        <div id="upload-auth-notice" class="notice-card" style="display:none;">
+          <p data-i18n="need_profile_msg">Reportaj yuborish uchun avval Profil bo'limida ism, yosh va hududingizni to'ldirib ro'yxatdan o'ting.</p>
+          <button class="primary-btn" type="button" onclick="openPage('profile', document.querySelector('.nav-btn[data-page=\"profile\"]'))" data-i18n="go_profile_btn">Profilga o'tish</button>
         </div>
 
         <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
@@ -172,14 +177,70 @@
             <textarea id="rep-content" class="input textarea" required></textarea>
           </label>
           <label class="field">
-            <span data-i18n="lbl_video_file">Video fayl tanlang (.mp4)</span>
+            <span data-i18n="lbl_video_file">Video fayl tanlang (3 daqiqagacha)</span>
             <input id="rep-media-file" class="input file-input" type="file" accept="video/mp4,video/*" required />
           </label>
-          <button class="primary-btn" type="submit" data-i18n="btn_submit_rep">Reportajni joylash</button>
+          <button class="primary-btn" type="submit" data-i18n="btn_submit_rep">Reportajni yuborish</button>
         </form>
       </section>
 
-      <!-- 5. ADMIN SAHIFASI (FAQAT TELEGRAM MINI APP ICHIDA 8495733514 UCHUN) -->
+      <!-- 5. PROFIL VA ALOQA SAHIFASI -->
+      <section id="page-profile" class="page">
+        <div class="section-head">
+          <div class="title-row">
+            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+            </svg>
+            <h2 data-i18n="prof_title">Profil</h2>
+          </div>
+          <p data-i18n="prof_sub">Ma'lumotlaringiz va joylagan videolaringiz</p>
+        </div>
+
+        <div id="profile-summary-card" class="profile-card"></div>
+
+        <form id="profile-reg-form" class="card-form" onsubmit="saveUserProfile(event)">
+          <h3 class="form-mini-title" data-i18n="prof_form_title">Ro'yxatdan o'tish / Tahrirlash</h3>
+
+          <label class="field">
+            <span data-i18n="lbl_fullname">Ism va familiya</span>
+            <input id="prof-name" class="input" type="text" required />
+          </label>
+
+          <label class="field">
+            <span data-i18n="lbl_age">Yosh</span>
+            <input id="prof-age" class="input" type="number" min="12" max="100" required />
+          </label>
+
+          <label class="field">
+            <span data-i18n="lbl_region">Viloyat / Hudud</span>
+            <select id="prof-region" class="input" onchange="onRegionChange('prof')" required></select>
+          </label>
+
+          <label class="field" id="prof-district-wrap" style="display:none;">
+            <span data-i18n="lbl_district">Shahar / Tuman</span>
+            <select id="prof-district" class="input"></select>
+          </label>
+
+          <label class="field">
+            <span data-i18n="lbl_avatar">Profil rasmi (ixtiyoriy)</span>
+            <input id="prof-avatar-file" class="input file-input" type="file" accept="image/*" />
+          </label>
+
+          <button class="primary-btn" type="submit" data-i18n="btn_save_profile">Profilni saqlash</button>
+        </form>
+
+        <div class="sub-block mt-16">
+          <h3 class="sub-block-title" data-i18n="my_videos_title">Mening videolarim</h3>
+          <div id="profile-videos-list" class="stack"></div>
+        </div>
+
+        <div class="sub-block mt-16">
+          <h3 class="sub-block-title" data-i18n="contact_admin_title">Admin bilan bog'lanish</h3>
+          <div id="contacts-box" class="contact-card"></div>
+        </div>
+      </section>
+
+      <!-- 6. ADMIN SAHIFASI (FAQAT TELEGRAM ICHIDA 8495733514) -->
       <section id="page-admin" class="page">
         <div class="section-head">
           <div class="title-row">
@@ -188,10 +249,10 @@
             </svg>
             <h2 data-i18n="adm_title">Admin panel</h2>
           </div>
-          <p data-i18n="adm_sub">Yangiliklar, 5 ta slayd, lenta reklama va obyektlar</p>
+          <p data-i18n="adm_sub">Yangiliklar, reportajlar, AI, slayd, reklama, obyekt va aloqa</p>
         </div>
 
-        <div class="stats-grid">
+        <div class="stats-grid-4">
           <div class="stat-card">
             <span class="stat-num" id="stat-users">0</span>
             <span class="stat-lbl" data-i18n="st_users">Foydalanuvchi</span>
@@ -201,23 +262,41 @@
             <span class="stat-lbl" data-i18n="st_news">Yangilik</span>
           </div>
           <div class="stat-card">
+            <span class="stat-num" id="stat-reports">0</span>
+            <span class="stat-lbl" data-i18n="st_rep">Reportaj</span>
+          </div>
+          <div class="stat-card">
             <span class="stat-num" id="stat-objects">0</span>
             <span class="stat-lbl" data-i18n="st_obj">Obyekt</span>
           </div>
         </div>
 
         <div class="admin-tabs">
-          <button class="a-tab active" type="button" onclick="switchAdminTab(this, 'news')" data-i18n="tab_news">Yangilik</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'slides')" data-i18n="tab_slides">5 Slayd</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'ads')" data-i18n="tab_ads">Lenta reklama</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'objects')" data-i18n="tab_obj">Obyektlar</button>
+          <button class="a-tab active" type="button" onclick="switchAdminTab(this, 'news')">Yangilik &amp; AI</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'reports')">Reportajlar</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'slides')">5 Slayd</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'ads')">Lenta reklama</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'objects')">Obyektlar</button>
+          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'contacts')">Aloqa</button>
         </div>
 
-        <!-- TAB 1: YANGILIK -->
+        <!-- ADMIN TAB 1: YANGILIK + AI TAHRIR/TARJIMA -->
         <div id="admin-tab-news" class="admin-panel active">
-          <form class="card-form" onsubmit="saveAdminNews(event)">
+          <div class="card-form ai-box">
+            <h3 class="form-mini-title">AI Tarjima / Qayta ishlash (Rewrite)</h3>
             <label class="field">
-              <span data-i18n="lbl_cat">Bo'lim</span>
+              <span>Boshqa manbadan matn (boshqa tilda bo'lsa o'zbekchaga tarjima qiladi, o'zbekcha bo'lsa so'zlarini ozgina o'zgartiradi)</span>
+              <textarea id="ai-raw-input" class="input textarea" placeholder="Matnni shu yerga tashlang..."></textarea>
+            </label>
+            <button class="secondary-btn" type="button" onclick="runAiRewrite()">AI orqali tayyorlash</button>
+          </div>
+
+          <form id="adm-news-form" class="card-form mt-16" onsubmit="saveAdminNews(event)">
+            <input type="hidden" id="adm-edit-news-id" value="" />
+            <h3 class="form-mini-title" id="adm-news-form-title">Yangi yangilik qo'shish</h3>
+
+            <label class="field">
+              <span>Bo'lim</span>
               <select id="adm-news-cat" class="input">
                 <option value="uzbekistan">O'zbekiston</option>
                 <option value="world">Dunyo</option>
@@ -225,11 +304,11 @@
               </select>
             </label>
             <label class="field">
-              <span data-i18n="lbl_region">Viloyat / Hudud</span>
+              <span>Viloyat / Hudud</span>
               <select id="adm-news-region" class="input" onchange="onRegionChange('adm-news')"></select>
             </label>
             <label class="field" id="adm-news-district-wrap" style="display:none;">
-              <span data-i18n="lbl_district">Shahar / Tuman</span>
+              <span>Shahar / Tuman</span>
               <select id="adm-news-district" class="input"></select>
             </label>
             <label class="field">
@@ -249,15 +328,24 @@
               <textarea id="adm-news-content-ru" class="input textarea"></textarea>
             </label>
             <label class="field">
-              <span>Rasm yoki video fayl (ixtiyoriy)</span>
+              <span>Rasm yoki video (cheklovsiz)</span>
               <input id="adm-news-media-file" class="input file-input" type="file" accept="image/*,video/mp4,video/*" />
             </label>
-            <button class="primary-btn" type="submit" data-i18n="btn_pub_news">Yangilikni chiqarish</button>
+            <div class="row-btns">
+              <button class="primary-btn" type="submit" id="adm-news-submit-btn">Tasdiqlash va chiqarish</button>
+              <button class="ghost-btn" type="button" onclick="cancelEditNews()">Bekor qilish</button>
+            </div>
           </form>
+
           <div id="adm-news-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB 2: 5 SLAYD -->
+        <!-- ADMIN TAB 2: FOYDALANUVCHI REPORTAJLARI (TASDIQLASH, PROFIL, O'CHIRISH) -->
+        <div id="admin-tab-reports" class="admin-panel">
+          <div id="adm-reports-list" class="stack"></div>
+        </div>
+
+        <!-- ADMIN TAB 3: 5 SLAYD -->
         <div id="admin-tab-slides" class="admin-panel">
           <form class="card-form" onsubmit="saveTopSlide(event)">
             <label class="field">
@@ -271,23 +359,23 @@
               </select>
             </label>
             <label class="field">
-              <span>Slayd rasmi (fayl tanlang)</span>
+              <span>Slayd rasmi</span>
               <input id="adm-slide-img-file" class="input file-input" type="file" accept="image/*" required />
             </label>
             <label class="field">
-              <span>Havola (bosilganda ochiladigan sayt/kanal, ixtiyoriy)</span>
+              <span>Havola (ixtiyoriy)</span>
               <input id="adm-slide-link" class="input" type="url" placeholder="https://..." />
             </label>
             <label class="field">
               <span>Muddati (kun)</span>
               <input id="adm-slide-days" class="input" type="number" value="7" min="1" required />
             </label>
-            <button class="primary-btn" type="submit" data-i18n="btn_save_slide">Slaydni saqlash</button>
+            <button class="primary-btn" type="submit">Slaydni saqlash</button>
           </form>
           <div id="adm-slides-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB 3: LENTA REKLAMA -->
+        <!-- ADMIN TAB 4: LENTA REKLAMA -->
         <div id="admin-tab-ads" class="admin-panel">
           <form class="card-form" onsubmit="saveFeedAd(event)">
             <label class="field">
@@ -299,7 +387,7 @@
               <textarea id="adm-ad-desc" class="input textarea"></textarea>
             </label>
             <label class="field">
-              <span>Reklama rasmi (fayl tanlang, ixtiyoriy)</span>
+              <span>Reklama rasmi (ixtiyoriy)</span>
               <input id="adm-ad-img-file" class="input file-input" type="file" accept="image/*" />
             </label>
             <label class="field">
@@ -310,12 +398,12 @@
               <span>Muddati (kun)</span>
               <input id="adm-ad-days" class="input" type="number" value="7" min="1" required />
             </label>
-            <button class="primary-btn" type="submit" data-i18n="btn_add_ad">Lenta reklama qo'shish</button>
+            <button class="primary-btn" type="submit">Lenta reklama qo'shish</button>
           </form>
           <div id="adm-feedads-list" class="stack mt-16"></div>
         </div>
 
-        <!-- TAB 4: OBYEKTLAR -->
+        <!-- ADMIN TAB 5: OBYEKTLAR -->
         <div id="admin-tab-objects" class="admin-panel">
           <form class="card-form" onsubmit="saveNewObject(event)">
             <label class="field">
@@ -323,7 +411,7 @@
               <select id="adm-obj-region" class="input" onchange="onRegionChange('adm-obj')"></select>
             </label>
             <label class="field" id="adm-obj-district-wrap" style="display:none;">
-              <span data-i18n="lbl_district">Shahar / Tuman</span>
+              <span>Shahar / Tuman</span>
               <select id="adm-obj-district" class="input"></select>
             </label>
             <label class="field">
@@ -335,7 +423,7 @@
               <textarea id="adm-obj-desc" class="input textarea" required></textarea>
             </label>
             <label class="field">
-              <span>Rasm yoki video fayl tanlang</span>
+              <span>Rasm yoki video fayl</span>
               <input id="adm-obj-media-file" class="input file-input" type="file" accept="image/*,video/mp4,video/*" required />
             </label>
             <label class="field">
@@ -346,12 +434,54 @@
               <span>Muddati (kun)</span>
               <input id="adm-obj-days" class="input" type="number" value="30" min="1" required />
             </label>
-            <button class="primary-btn" type="submit" data-i18n="btn_add_obj">Obyektni joylash</button>
+            <button class="primary-btn" type="submit">Obyektni joylash</button>
           </form>
           <div id="adm-objects-list" class="stack mt-16"></div>
         </div>
+
+        <!-- ADMIN TAB 6: ALOQA KONTAKTLARI -->
+        <div id="admin-tab-contacts" class="admin-panel">
+          <form class="card-form" onsubmit="saveContacts(event)">
+            <label class="field">
+              <span>Telegram (masalan: @Kun_24_bot)</span>
+              <input id="adm-c-tg" class="input" type="text" required />
+            </label>
+            <label class="field">
+              <span>Telefon raqam</span>
+              <input id="adm-c-phone" class="input" type="text" required />
+            </label>
+            <label class="field">
+              <span>Elektron pochta</span>
+              <input id="adm-c-email" class="input" type="text" />
+            </label>
+            <label class="field">
+              <span>Izoh / Murojaat matni</span>
+              <textarea id="adm-c-note" class="input textarea"></textarea>
+            </label>
+            <button class="primary-btn" type="submit">Kontaktlarni saqlash</button>
+          </form>
+        </div>
       </section>
     </main>
+
+    <!-- UNREAD COUNTER FLOATING BADGE (KUN.UZ / TG USLUBIDA) -->
+    <button id="unread-badge-btn" class="unread-fab" type="button" style="display:none;" onclick="markAllReadAndScroll()">
+      <span id="unread-count-num">0</span>
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+        <polyline points="6 9 12 15 18 9"/>
+      </svg>
+    </button>
+
+    <!-- FULL NEWS DETAIL MODAL ("BATAFSIL") -->
+    <div id="news-detail-modal" class="modal-backdrop" onclick="closeDetailModal(event)">
+      <div class="modal-sheet" onclick="event.stopPropagation()">
+        <div class="modal-head">
+          <span id="modal-tag" class="tag-badge"></span>
+          <button class="close-modal-btn" type="button" onclick="closeDetailModal()">✕</button>
+        </div>
+        <div id="modal-body-content"></div>
+      </div>
+    </div>
 
     <!-- BOTTOM NAVIGATION -->
     <nav class="bottom-nav">
@@ -383,6 +513,13 @@
         <span data-i18n="nav_upload">Yuklash</span>
       </button>
 
+      <button class="nav-btn" data-page="profile" type="button" onclick="openPage('profile', this)">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+        </svg>
+        <span data-i18n="nav_profile">Profil</span>
+      </button>
+
       <button id="nav-admin-btn" class="nav-btn" data-page="admin" type="button" style="display:none;" onclick="openPage('admin', this)">
         <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
           <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
@@ -392,6 +529,7 @@
     </nav>
   </div>
 
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=20"></script>
+  <script src="admin.js?v=20"></script>
 </body>
 </html>
