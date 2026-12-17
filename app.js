@@ -2,6 +2,7 @@ const SUPABASE_URL = "https://jblffjpplymscvxjnkwz.supabase.co";
 const SUPABASE_ANON_KEY = "sb_publishable_KuIISaYHAxxeSVlxz8BQiQ_jY1jjjzh";
 const ADMIN_TELEGRAM_ID = 8495733514;
 const MEDIA_BUCKET = "media";
+const AI_REWRITE_ENDPOINT = "https://jblffjpplymscvxjnkwz.supabase.co/functions/v1/ai-rewrite";
 
 const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const tg = window.Telegram?.WebApp;
@@ -696,7 +697,7 @@ async function hydrateRussianTranslationsForItems(items = []) {
   );
 }
 
-// AI tarjima va sarlavha/matnga ajratish (so'zlar orasiga begona so'z qo'shmasdan, yangilangan lotin harflarida)
+// AI qayta yozish va tarjima (Edge Function orqali kirillni lotinga o'girmasdan, zaxira rejim bilan)
 async function runAiRewrite() {
   const rawEl = document.getElementById("ai-raw-input");
   const titleUzEl = document.getElementById("adm-news-title-uz");
@@ -706,7 +707,7 @@ async function runAiRewrite() {
 
   const rawText = decodeHtmlEntities(rawEl?.value || "");
   if (!rawText) {
-    alert("Avval AI maydoniga matn tašlań!");
+    alert("Avval AI maydoniga matn tashlang!");
     return;
   }
 
@@ -718,40 +719,66 @@ async function runAiRewrite() {
   }
 
   try {
-    const isRuSource = hasRussianSpecificLetters(rawText);
-    const isLatinAscii = /^[a-zA-Z0-9\s.,!?;:'"()-]+$/.test(rawText) && !hasCyrillic(rawText);
+    if (AI_REWRITE_ENDPOINT) {
+      const resp = await fetch(AI_REWRITE_ENDPOINT, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "apikey": SUPABASE_ANON_KEY,
+          "Authorization": `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ text: rawText })
+      });
 
-    let uzWorkingText = rawText;
-    if (isRuSource) {
-      uzWorkingText = await translateTextApi(rawText, "ru", "uz");
-    } else if (isLatinAscii && rawText.split(/\s+/).length > 3) {
-      const trEn = await translateTextApi(rawText, "en", "uz");
-      if (trEn && trEn !== rawText) uzWorkingText = trEn;
+      const data = await resp.json();
+      if (!resp.ok) {
+        throw new Error(data?.error || "AI xizmatidan javob kelmadi");
+      }
+
+      const titleUz = decodeHtmlEntities(data.title_uz || "");
+      const contentUz = decodeHtmlEntities(data.content_uz || "");
+      const titleRu = decodeHtmlEntities(data.title_ru || "");
+      const contentRu = decodeHtmlEntities(data.content_ru || "");
+
+      if (titleUzEl && titleUz) titleUzEl.value = titleUz;
+      if (contentUzEl && contentUz) contentUzEl.value = contentUz;
+      if (titleRuEl && titleRu) titleRuEl.value = titleRu;
+      if (contentRuEl && contentRu) contentRuEl.value = contentRu;
+
+      const keyTitle = hasCyrillic(titleUz) ? cyrillicToLatin(titleUz) : toNewUzLatin(titleUz);
+      const keyBody = hasCyrillic(contentUz) ? cyrillicToLatin(contentUz) : toNewUzLatin(contentUz);
+      if (keyTitle && titleRu) RU_TRANSLATION_CACHE[`uz->ru:${keyTitle}`] = titleRu;
+      if (keyBody && contentRu) RU_TRANSLATION_CACHE[`uz->ru:${keyBody}`] = contentRu;
+      saveRuCache();
+
+      alert("Matn AI orqali kirill va rus tillariga tayyorlandi!");
+      return;
     }
 
-    const cleanUz = toNewUzLatin(uzWorkingText);
-    const lines = cleanUz
+    // Zaxira rejim: kirillni lotinga majburan o'girmasdan sarlavha va matnga ajratish
+    const inputIsCyrillic = hasCyrillic(rawText);
+    const lines = rawText
       .split(/\n+/)
       .map((l) => l.trim())
       .filter(Boolean);
 
-    let finalTitleUz = "";
-    let finalBodyUz = "";
+    let finalTitle = "";
+    let finalBody = "";
 
     if (lines.length >= 2) {
-      finalTitleUz = lines[0];
-      finalBodyUz = lines.slice(1).join("\n\n");
+      finalTitle = lines[0];
+      finalBody = lines.slice(1).join("\n\n");
     } else {
-      const sentences = cleanUz.match(/[^.!?]+[.!?]?/g) || [cleanUz];
-      finalTitleUz = (sentences[0] || cleanUz).replace(/[.!?]+$/, "").trim();
-      finalBodyUz = sentences.length > 1 ? sentences.slice(1).join(" ").trim() : cleanUz;
+      const sentences = rawText.match(/[^.!?]+[.!?]?/g) || [rawText];
+      finalTitle = (sentences[0] || rawText).replace(/[.!?]+$/, "").trim();
+      finalBody = sentences.length > 1 ? sentences.slice(1).join(" ").trim() : rawText;
     }
 
-    if (titleUzEl) titleUzEl.value = finalTitleUz;
-    if (contentUzEl) contentUzEl.value = finalBodyUz;
+    if (titleUzEl) titleUzEl.value = finalTitle;
+    if (contentUzEl) contentUzEl.value = finalBody;
 
-    const latForRuTitle = hasCyrillic(finalTitleUz) ? cyrillicToLatin(finalTitleUz) : toNewUzLatin(finalTitleUz);
-    const latForRuBody = hasCyrillic(finalBodyUz) ? cyrillicToLatin(finalBodyUz) : toNewUzLatin(finalBodyUz);
+    const latForRuTitle = inputIsCyrillic ? cyrillicToLatin(finalTitle) : toNewUzLatin(finalTitle);
+    const latForRuBody = inputIsCyrillic ? cyrillicToLatin(finalBody) : toNewUzLatin(finalBody);
 
     const ruTitle = await translateTextApi(latForRuTitle, "uz", "ru");
     const ruBody = await translateTextApi(latForRuBody, "uz", "ru");
@@ -763,11 +790,13 @@ async function runAiRewrite() {
     RU_TRANSLATION_CACHE[`uz->ru:${latForRuBody}`] = ruBody;
     saveRuCache();
 
-    alert("Matn tozalandi va yangilangan lotin harflarida 3 tilga tayyorlandi!");
+    alert("Matn kirill/asl holatida tayyorlandi!");
+  } catch (err) {
+    alert("Xato: " + err.message);
   } finally {
     if (aiBtn) {
       aiBtn.disabled = false;
-      aiBtn.textContent = oldLabel || "AI orqali tayyorlaş";
+      aiBtn.textContent = oldLabel || "AI orqali tayyorlash";
     }
   }
 }
