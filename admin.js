@@ -23,7 +23,13 @@ async function loadAdminDashboard() {
   document.getElementById("stat-reports").textContent = rCount || 0;
   document.getElementById("stat-objects").textContent = oCount || 0;
 
-  await Promise.all([loadAdminNewsList(), loadAdminReportsList(), loadAdminSlidesAndAds(), loadAdminObjectsList(), loadAdminContactsForm()]);
+  await Promise.all([
+    loadAdminNewsList(),
+    loadAdminReportsList(),
+    loadAdminSlidesAndAds(),
+    loadAdminObjectsList(),
+    loadAdminContactsForm()
+  ]);
 }
 
 /* AI TARJIMA / QAYTA ISHLASH (REWRITE) */
@@ -38,17 +44,16 @@ function runAiRewrite() {
   const firstLine = lines[0] || raw.slice(0, 90);
   const bodyText = lines.length > 1 ? lines.slice(1).join("\n\n") : raw;
 
-  // Agar matnda kirill ruscha harflar ko'p bo'lsa, o'zbekcha xabarga moslashtirilgan qoralama tayyorlanadi
-  const isCyrillic = /[а-яёА-ЯЁ]/.test(raw);
-  const softEditedTitle = isCyrillic
-    ? `[O'zbekchaga tarjima qilingan] ${firstLine.slice(0, 110)}`
+  const isRussian = /[а-яёА-ЯЁ]/.test(raw) && !/[ўқғҳЎҚҒҲ]/.test(raw);
+  const softEditedTitle = isRussian
+    ? `[Tarjima] ${firstLine.slice(0, 110)}`
     : firstLine
         .replace(/\byangi\b/gi, "navbatdagi")
         .replace(/\bma'lum qildi\b/gi, "xabar berdi")
         .replace(/\bbo'lib o'tdi\b/gi, "o'tkazildi")
         .replace(/\bmamlakat\b/gi, "davlat");
 
-  const softEditedBody = isCyrillic
+  const softEditedBody = isRussian
     ? `${bodyText}\n\n(Matn o'zbek tiliga o'girildi — tasdiqlashdan oldin tekshirib ko'ring.)`
     : bodyText
         .replace(/\bshuningdek\b/gi, "bilan bir qatorda")
@@ -86,7 +91,6 @@ function cancelEditNews() {
   initRegionSelectors();
 }
 
-/* ADMIN YANGILIK QO'SHISH / TAHRIRLASH (2 DAQIQALIK VIDEO LIMITISIZ) */
 async function saveAdminNews(e) {
   e.preventDefault();
   if (!isAdminUser) return;
@@ -176,7 +180,7 @@ async function loadAdminNewsList() {
       (n) => `
       <div class="admin-item-card">
         <div class="admin-item-top">
-          <span>${pickLocalized(n.title_uz, n.title_ru)}</span>
+          <span>${getDisplayTextByLang(n, "title")}</span>
           <span class="tag-badge">${formatLocationDisplay(n.region)}</span>
         </div>
         <div class="admin-actions">
@@ -188,7 +192,6 @@ async function loadAdminNewsList() {
     .join("");
 }
 
-/* ADMIN REPORTAJLAR: KIM YUBORGANI PROFILI, TASDIQLASH, TAHRIRLASH, O'CHIRISH */
 async function loadAdminReportsList() {
   const box = document.getElementById("adm-reports-list");
   if (!box) return;
@@ -230,7 +233,7 @@ async function loadAdminReportsList() {
       return `
         <div class="admin-item-card">
           <div class="admin-item-top">
-            <span>${pickLocalized(r.title_uz, r.title_ru)}</span>
+            <span>${getDisplayTextByLang(r, "title")}</span>
             <span class="status-pill ${stClass}">${stLabel}</span>
           </div>
           <div style="font-size:12px;color:var(--text-secondary);"><b>Muallif:</b> ${authorInfo}</div>
