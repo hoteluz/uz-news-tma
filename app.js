@@ -39,6 +39,20 @@ function saveRuCache() {
   } catch (_) {}
 }
 
+// HTML entity kodlarini (&#39;, &#10;, &quot; va h.k.) tozalash
+function decodeHtmlEntities(str = "") {
+  if (!str) return "";
+  const txt = document.createElement("textarea");
+  txt.innerHTML = String(str)
+    .replace(/&#10;/g, "\n")
+    .replace(/&#13;/g, "\n")
+    .replace(/<br\s*\/?>/gi, "\n");
+  return txt.value
+    .replace(/\r\n/g, "\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 const REACTION_KEYS = [
   { key: "smile", emoji: "😄" },
   { key: "like", emoji: "👍" },
@@ -521,7 +535,7 @@ const CYR_TO_LAT = {
 
 function latinToCyrillic(str = "") {
   if (!str) return "";
-  const norm = str.replace(/[ʻ’`]/g, "'");
+  const norm = decodeHtmlEntities(str).replace(/[ʻ’`]/g, "'");
   let res = norm;
   const multiKeys = ["o'", "g'", "sh", "ch", "yo", "yu", "ya", "ye", "O'", "G'", "Sh", "Ch", "Yo", "Yu", "Ya", "Ye", "SH", "CH", "YO", "YU", "YA", "YE"];
   for (const k of multiKeys) {
@@ -532,7 +546,7 @@ function latinToCyrillic(str = "") {
 
 function cyrillicToLatin(str = "") {
   if (!str) return "";
-  return str.split("").map((ch) => CYR_TO_LAT[ch] ?? ch).join("");
+  return decodeHtmlEntities(str).split("").map((ch) => CYR_TO_LAT[ch] ?? ch).join("");
 }
 
 function hasCyrillic(str = "") {
@@ -545,12 +559,15 @@ function hasRussianSpecificLetters(str = "") {
 
 // Tashqi tarjima API orqali matnni tarjima qilish (uz -> ru yoki boshqa til -> uz/ru)
 async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
-  const clean = (text || "").trim();
+  const clean = decodeHtmlEntities(text);
   if (!clean) return "";
 
   const cacheKey = `${sourceLang}->${targetLang}:${clean}`;
   if (RU_TRANSLATION_CACHE[cacheKey]) {
-    return RU_TRANSLATION_CACHE[cacheKey];
+    const cachedClean = decodeHtmlEntities(RU_TRANSLATION_CACHE[cacheKey]);
+    RU_TRANSLATION_CACHE[cacheKey] = cachedClean;
+    saveRuCache();
+    return cachedClean;
   }
 
   const chunks = [];
@@ -572,7 +589,7 @@ async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
       const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(part)}&langpair=${sourceLang}|${targetLang}`;
       const resp = await fetch(url);
       const data = await resp.json();
-      const tr = data?.responseData?.translatedText;
+      const tr = decodeHtmlEntities(data?.responseData?.translatedText || "");
       if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
         translatedParts.push(tr);
       } else {
@@ -583,7 +600,7 @@ async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
     }
   }
 
-  const finalStr = translatedParts.join(" ").trim() || clean;
+  const finalStr = decodeHtmlEntities(translatedParts.join(" ").trim() || clean);
   RU_TRANSLATION_CACHE[cacheKey] = finalStr;
   saveRuCache();
   return finalStr;
@@ -591,8 +608,8 @@ async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
 
 // Bitta matn (lotin yoki kirillda kiritilsa ham) 3 tilda (O'ZB, ЎЗБ, РУС) qaytariladi
 function resolveThreeLangText(sourceText = "", explicitRuText = "") {
-  const cleanSrc = (sourceText || "").trim();
-  const cleanRu = (explicitRuText || "").trim();
+  const cleanSrc = decodeHtmlEntities(sourceText);
+  const cleanRu = decodeHtmlEntities(explicitRuText);
   const isCyr = hasCyrillic(cleanSrc);
 
   const uzLat = isCyr ? cyrillicToLatin(cleanSrc) : cleanSrc;
@@ -601,7 +618,7 @@ function resolveThreeLangText(sourceText = "", explicitRuText = "") {
   let ru = cleanRu;
   if (!ru) {
     const cacheKey = `uz->ru:${uzLat}`;
-    ru = RU_TRANSLATION_CACHE[cacheKey] || uzCyr;
+    ru = decodeHtmlEntities(RU_TRANSLATION_CACHE[cacheKey] || uzCyr);
   }
 
   return { uz_lat: uzLat, uz_cyr: uzCyr, ru };
@@ -623,10 +640,10 @@ async function hydrateRussianTranslationsForItems(items = []) {
   const targets = items.slice(0, 15);
   await Promise.all(
     targets.map(async (item) => {
-      const uzTitle = (item.title_uz || "").trim();
-      const uzContent = (item.content_uz || "").trim();
-      const curRuTitle = (item.title_ru || "").trim();
-      const curRuContent = (item.content_ru || "").trim();
+      const uzTitle = decodeHtmlEntities(item.title_uz || "");
+      const uzContent = decodeHtmlEntities(item.content_uz || "");
+      const curRuTitle = decodeHtmlEntities(item.title_ru || "");
+      const curRuContent = decodeHtmlEntities(item.content_ru || "");
 
       const uzLatTitle = hasCyrillic(uzTitle) ? cyrillicToLatin(uzTitle) : uzTitle;
       const uzLatContent = hasCyrillic(uzContent) ? cyrillicToLatin(uzContent) : uzContent;
@@ -648,34 +665,7 @@ async function hydrateRussianTranslationsForItems(items = []) {
   );
 }
 
-// AI qayta yozish va tarjima funksiyasi
-function paraphraseUzbekText(text = "") {
-  const replacements = [
-    [/\bta'kidladi\b/gi, "ma'lum qildi"],
-    [/\bma'lum qildi\b/gi, "xabar berdi"],
-    [/\bxabar berdi\b/gi, "bildirdi"],
-    [/\bqayd etdi\b/gi, "alohida ta'kidladi"],
-    [/\boshirdi\b/gi, "ko'paytirdi"],
-    [/\bkamaydi\b/gi, "qisqardi"],
-    [/\byangi\b/gi, "navbatdagi"],
-    [/\bkatta\b/gi, "yirik"],
-    [/\bmuhim\b/gi, "dolzarb"],
-    [/\bhozirgi kunda\b/gi, "ayni paytda"],
-    [/\bboshlandi\b/gi, "start oldi"],
-    [/\btashkil etildi\b/gi, "yo'lga qo'yildi"],
-    [/\bko'rsatdi\b/gi, "namoyish etdi"],
-    [/\bqaror qabul qilindi\b/gi, "tegishli qaror chiqarildi"],
-    [/\bvaqtinchalik\b/gi, "vaqtincha"],
-    [/\baholi\b/gi, "fuqarolar"]
-  ];
-
-  let out = text.trim();
-  for (const [pattern, rep] of replacements) {
-    out = out.replace(pattern, rep);
-  }
-  return out;
-}
-
+// AI tarjima va sarlavha/matnga ajratish (so'zlar orasiga begona so'z qo'shmasdan, HTML kodlarni tozalab)
 async function runAiRewrite() {
   const rawEl = document.getElementById("ai-raw-input");
   const titleUzEl = document.getElementById("adm-news-title-uz");
@@ -683,7 +673,7 @@ async function runAiRewrite() {
   const titleRuEl = document.getElementById("adm-news-title-ru");
   const contentRuEl = document.getElementById("adm-news-content-ru");
 
-  const rawText = (rawEl?.value || "").trim();
+  const rawText = decodeHtmlEntities(rawEl?.value || "");
   if (!rawText) {
     alert("Avval AI maydoniga matn tashlang!");
     return;
@@ -708,8 +698,8 @@ async function runAiRewrite() {
       if (trEn && trEn !== rawText) uzWorkingText = trEn;
     }
 
-    const rewrittenUz = paraphraseUzbekText(uzWorkingText);
-    const lines = rewrittenUz
+    const cleanUz = decodeHtmlEntities(uzWorkingText);
+    const lines = cleanUz
       .split(/\n+/)
       .map((l) => l.trim())
       .filter(Boolean);
@@ -721,9 +711,9 @@ async function runAiRewrite() {
       finalTitleUz = lines[0];
       finalBodyUz = lines.slice(1).join("\n\n");
     } else {
-      const sentences = rewrittenUz.match(/[^.!?]+[.!?]?/g) || [rewrittenUz];
-      finalTitleUz = (sentences[0] || rewrittenUz).replace(/[.!?]+$/, "").trim();
-      finalBodyUz = sentences.length > 1 ? sentences.slice(1).join(" ").trim() : rewrittenUz;
+      const sentences = cleanUz.match(/[^.!?]+[.!?]?/g) || [cleanUz];
+      finalTitleUz = (sentences[0] || cleanUz).replace(/[.!?]+$/, "").trim();
+      finalBodyUz = sentences.length > 1 ? sentences.slice(1).join(" ").trim() : cleanUz;
     }
 
     if (titleUzEl) titleUzEl.value = finalTitleUz;
@@ -742,7 +732,7 @@ async function runAiRewrite() {
     RU_TRANSLATION_CACHE[`uz->ru:${latForRuBody}`] = ruBody;
     saveRuCache();
 
-    alert("Matn qayta ishlandi va 3 tilga tayyorlandi!");
+    alert("Matn tozalandi va 3 tilga tayyorlandi!");
   } finally {
     if (aiBtn) {
       aiBtn.disabled = false;
