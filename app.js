@@ -11,7 +11,7 @@ if (tg) {
   tg.expand();
 }
 
-// 'uz_lat' (O'zbek lotin) | 'uz_cyr' (Ўзбек кирилл) | 'ru' (Русский)
+// 'uz_lat' (Yangilangan O'zbek lotin) | 'uz_cyr' (Ўзбек кирилл) | 'ru' (Русский)
 let currentLang = "uz_lat";
 let currentCategory = "ALL";
 let currentUser = null;
@@ -53,6 +53,27 @@ function decodeHtmlEntities(str = "") {
     .trim();
 }
 
+// Yangilangan lotin harflariga keltirish (Ş, ş, Ç, ç, Ó, ó, Ǵ, ǵ)
+function toNewUzLatin(str = "") {
+  if (!str) return "";
+  let s = decodeHtmlEntities(str).replace(/[ʻ’`]/g, "'");
+
+  // Avval eski lotindagi o', g', sh, ch va har xil apostrofli shakllarni yangi harflarga o'tkazamiz
+  s = s
+    .replace(/O['’`ʻ]/g, "Ó")
+    .replace(/o['’`ʻ]/g, "ó")
+    .replace(/G['’`ʻ]/g, "Ǵ")
+    .replace(/g['’`ʻ]/g, "ǵ")
+    .replace(/CH/g, "Ç")
+    .replace(/Ch/g, "Ç")
+    .replace(/ch/g, "ç")
+    .replace(/SH/g, "Ş")
+    .replace(/Sh/g, "Ş")
+    .replace(/sh/g, "ş");
+
+  return s;
+}
+
 const REACTION_KEYS = [
   { key: "smile", emoji: "😄" },
   { key: "like", emoji: "👍" },
@@ -63,46 +84,46 @@ const REACTION_KEYS = [
 ];
 
 const REGIONS_DATA = [
-  { id: "uzbekistan", uz_lat: "O'zbekiston (Respublika)", uz_cyr: "Ўзбекистон (Республика)", ru: "Узбекистан (Республика)", districts: [] },
+  { id: "uzbekistan", uz_lat: "Ózbekiston (Respublika)", uz_cyr: "Ўзбекистон (Республика)", ru: "Узбекистан (Республика)", districts: [] },
   {
     id: "toshkent_shahar",
-    uz_lat: "Toshkent shahri", uz_cyr: "Тошкент шаҳри", ru: "г. Ташкент",
+    uz_lat: "Toşkent şahri", uz_cyr: "Тошкент шаҳри", ru: "г. Ташкент",
     districts: [
       { uz_lat: "Bektemir tumani", uz_cyr: "Бектемир тумани", ru: "Бектемирский район" },
-      { uz_lat: "Chilonzor tumani", uz_cyr: "Чилонзор тумани", ru: "Чиланзарский район" },
+      { uz_lat: "Çilonzor tumani", uz_cyr: "Чилонзор тумани", ru: "Чиланзарский район" },
       { uz_lat: "Mirobod tumani", uz_cyr: "Миробод тумани", ru: "Мирабадский район" },
       { uz_lat: "Mirzo Ulug'bek tumani", uz_cyr: "Мирзо Улуғбек тумани", ru: "Мирзо-Улугбекский район" },
       { uz_lat: "Olmazor tumani", uz_cyr: "Олмазор тумани", ru: "Алмазарский район" },
       { uz_lat: "Sergeli tumani", uz_cyr: "Сергели тумани", ru: "Сергелийский район" },
-      { uz_lat: "Shayxontohur tumani", uz_cyr: "Шайхонтоҳур тумани", ru: "Шайхантахурский район" },
-      { uz_lat: "Uchtepa tumani", uz_cyr: "Учтепа тумани", ru: "Учтепинский район" },
+      { uz_lat: "Şayxontohur tumani", uz_cyr: "Шайхонтоҳур тумани", ru: "Шайхантахурский район" },
+      { uz_lat: "Uçtepa tumani", uz_cyr: "Учтепа тумани", ru: "Учтепинский район" },
       { uz_lat: "Yakkasaroy tumani", uz_cyr: "Яккасарой тумани", ru: "Яккасарайский район" },
       { uz_lat: "Yangihayot tumani", uz_cyr: "Янгиҳаёт тумани", ru: "Янгихаётский район" },
-      { uz_lat: "Yashnobod tumani", uz_cyr: "Яшнобод тумани", ru: "Яшнабадский район" },
+      { uz_lat: "Yaşnobod tumani", uz_cyr: "Яшнобод тумани", ru: "Яшнабадский район" },
       { uz_lat: "Yunusobod tumani", uz_cyr: "Юнусобод тумани", ru: "Юнусабадский район" }
     ]
   },
   {
     id: "toshkent_viloyat",
-    uz_lat: "Toshkent viloyati", uz_cyr: "Тошкент вилояти", ru: "Ташкентская область",
+    uz_lat: "Toşkent viloyati", uz_cyr: "Тошкент вилояти", ru: "Ташкентская область",
     districts: [
-      { uz_lat: "Nurafshon shahri", uz_cyr: "Нурафшон шаҳри", ru: "г. Нурафшан" },
-      { uz_lat: "Angren shahri", uz_cyr: "Ангрен шаҳри", ru: "г. Ангрен" },
-      { uz_lat: "Bekobod shahri", uz_cyr: "Бекобод шаҳри", ru: "г. Бекабад" },
-      { uz_lat: "Chirchiq shahri", uz_cyr: "Чирчиқ шаҳри", ru: "г. Чирчик" },
-      { uz_lat: "Olmaliq shahri", uz_cyr: "Олмалиқ шаҳри", ru: "г. Алмалык" },
-      { uz_lat: "Ohangaron shahri", uz_cyr: "Оҳангарон шаҳри", ru: "г. Ахангаран" },
-      { uz_lat: "Yangiyo'l shahri", uz_cyr: "Янгийўл шаҳри", ru: "г. Янгиюль" },
-      { uz_lat: "Bo'ka tumani", uz_cyr: "Бўка тумани", ru: "Букинский район" },
-      { uz_lat: "Bo'stonliq tumani", uz_cyr: "Бўстонлиқ тумани", ru: "Бостанлыкский район" },
-      { uz_lat: "Chinoz tumani", uz_cyr: "Чиноз тумани", ru: "Чиназский район" },
+      { uz_lat: "Nurafşon şahri", uz_cyr: "Нурафшон шаҳри", ru: "г. Нурафшан" },
+      { uz_lat: "Angren şahri", uz_cyr: "Ангрен шаҳри", ru: "г. Ангрен" },
+      { uz_lat: "Bekobod şahri", uz_cyr: "Бекобод шаҳри", ru: "г. Бекабад" },
+      { uz_lat: "Çirçiq şahri", uz_cyr: "Чирчиқ шаҳри", ru: "г. Чирчик" },
+      { uz_lat: "Olmaliq şahri", uz_cyr: "Олмалиқ шаҳри", ru: "г. Алмалык" },
+      { uz_lat: "Ohańaron şahri", uz_cyr: "Оҳангарон шаҳри", ru: "г. Ахангаран" },
+      { uz_lat: "Yangiyól şahri", uz_cyr: "Янгийўл шаҳри", ru: "г. Янгиюль" },
+      { uz_lat: "Bóka tumani", uz_cyr: "Бўка тумани", ru: "Букинский район" },
+      { uz_lat: "Bóstonliq tumani", uz_cyr: "Бўстонлиқ тумани", ru: "Бостанлыкский район" },
+      { uz_lat: "Çinoz tumani", uz_cyr: "Чиноз тумани", ru: "Чиназский район" },
       { uz_lat: "Qibray tumani", uz_cyr: "Қибрай тумани", ru: "Кибрайский район" },
-      { uz_lat: "Oqqo'rg'on tumani", uz_cyr: "Оққўрғон тумани", ru: "Аккурганский район" },
+      { uz_lat: "Oqqórǵon tumani", uz_cyr: "Оққўрғон тумани", ru: "Аккурганский район" },
       { uz_lat: "Parkent tumani", uz_cyr: "Паркент тумани", ru: "Паркентский район" },
       { uz_lat: "Piskent tumani", uz_cyr: "Пискент тумани", ru: "Пскентский район" },
-      { uz_lat: "Quyi Chirchiq tumani", uz_cyr: "Қуйи Чирчиқ тумани", ru: "Куйичирчикский район" },
-      { uz_lat: "O'rta Chirchiq tumani", uz_cyr: "Ўрта Чирчиқ тумани", ru: "Уртачирчикский район" },
-      { uz_lat: "Yuqori Chirchiq tumani", uz_cyr: "Юқори Чирчиқ тумани", ru: "Юкоричирчикский район" },
+      { uz_lat: "Quyi Çirçiq tumani", uz_cyr: "Қуйи Чирчиқ тумани", ru: "Куйичирчикский район" },
+      { uz_lat: "Órta Çirçiq tumani", uz_cyr: "Ўрта Чирчиқ тумани", ru: "Уртачирчикский район" },
+      { uz_lat: "Yuqori Çirçiq tumani", uz_cyr: "Юқори Чирчиқ тумани", ru: "Юкоричирчикский район" },
       { uz_lat: "Zangiota tumani", uz_cyr: "Зангиота тумани", ru: "Зангиатинский район" }
     ]
   },
@@ -110,62 +131,62 @@ const REGIONS_DATA = [
     id: "andijon",
     uz_lat: "Andijon viloyati", uz_cyr: "Андижон вилояти", ru: "Андижанская область",
     districts: [
-      { uz_lat: "Andijon shahri", uz_cyr: "Андижон шаҳри", ru: "г. Андижан" },
-      { uz_lat: "Xonobod shahri", uz_cyr: "Хонобод шаҳри", ru: "г. Ханабад" },
+      { uz_lat: "Andijon şahri", uz_cyr: "Андижон шаҳри", ru: "г. Андижан" },
+      { uz_lat: "Xonobod şahri", uz_cyr: "Хонобод шаҳри", ru: "г. Ханабад" },
       { uz_lat: "Asaka tumani", uz_cyr: "Асака тумани", ru: "Асакинский район" },
-      { uz_lat: "Baliqchi tumani", uz_cyr: "Балиқчи тумани", ru: "Балыкчинский район" },
-      { uz_lat: "Bo'ston tumani", uz_cyr: "Бўстон тумани", ru: "Бостанский район" },
-      { uz_lat: "Buloqboshi tumani", uz_cyr: "Булоқбоши тумани", ru: "Булакбашинский район" },
+      { uz_lat: "Baliqçi tumani", uz_cyr: "Балиқчи тумани", ru: "Балыкчинский район" },
+      { uz_lat: "Bóston tumani", uz_cyr: "Бўстон тумани", ru: "Бостанский район" },
+      { uz_lat: "Buloqboşi tumani", uz_cyr: "Булоқбоши тумани", ru: "Булакбашинский район" },
       { uz_lat: "Izboskan tumani", uz_cyr: "Избоскан тумани", ru: "Избасканский район" },
       { uz_lat: "Jalaquduq tumani", uz_cyr: "Жалақудуқ тумани", ru: "Джалакудукский район" },
       { uz_lat: "Marhamat tumani", uz_cyr: "Марҳамат тумани", ru: "Мархаматский район" },
-      { uz_lat: "Oltinko'l tumani", uz_cyr: "Олтинкўл тумани", ru: "Алтынкульский район" },
+      { uz_lat: "Oltinkól tumani", uz_cyr: "Олтинкўл тумани", ru: "Алтынкульский район" },
       { uz_lat: "Paxtaobod tumani", uz_cyr: "Пахтаобод тумани", ru: "Пахтаабадский район" },
-      { uz_lat: "Qo'rg'ontepa tumani", uz_cyr: "Қўрғонтепа тумани", ru: "Кургантепинский район" },
-      { uz_lat: "Shahrixon tumani", uz_cyr: "Шаҳрихон тумани", ru: "Шахриханский район" },
-      { uz_lat: "Ulug'nor tumani", uz_cyr: "Улуғнор тумани", ru: "Улугнорский район" },
-      { uz_lat: "Xo'jaobod tumani", uz_cyr: "Хўжаобод тумани", ru: "Ходжаабадский район" }
+      { uz_lat: "Qóŕontepa tumani", uz_cyr: "Қўрғонтепа тумани", ru: "Кургантепинский район" },
+      { uz_lat: "Şahrixon tumani", uz_cyr: "Шаҳрихон тумани", ru: "Шахриханский район" },
+      { uz_lat: "Uluǵnor tumani", uz_cyr: "Улуғнор тумани", ru: "Улугнорский район" },
+      { uz_lat: "Xójaobod tumani", uz_cyr: "Хўжаобод тумани", ru: "Ходжаабадский район" }
     ]
   },
   {
     id: "buxoro",
     uz_lat: "Buxoro viloyati", uz_cyr: "Бухоро вилояти", ru: "Бухарская область",
     districts: [
-      { uz_lat: "Buxoro shahri", uz_cyr: "Бухоро шаҳри", ru: "г. Бухара" },
-      { uz_lat: "Kogon shahri", uz_cyr: "Когон шаҳри", ru: "г. Каган" },
-      { uz_lat: "G'ijduvon tumani", uz_cyr: "Ғиждувон тумани", ru: "Гиждуванский район" },
+      { uz_lat: "Buxoro şahri", uz_cyr: "Бухоро шаҳри", ru: "г. Бухара" },
+      { uz_lat: "Kogon şahri", uz_cyr: "Когон шаҳри", ru: "г. Каган" },
+      { uz_lat: "Ǵijduvon tumani", uz_cyr: "Ғиждувон тумани", ru: "Гиждуванский район" },
       { uz_lat: "Jondor tumani", uz_cyr: "Жондор тумани", ru: "Жондорский район" },
       { uz_lat: "Kogon tumani", uz_cyr: "Когон тумани", ru: "Каганский район" },
       { uz_lat: "Olot tumani", uz_cyr: "Олот тумани", ru: "Алатский район" },
-      { uz_lat: "Peshku tumani", uz_cyr: "Пешку тумани", ru: "Пешкунский район" },
-      { uz_lat: "Qorako'l tumani", uz_cyr: "Қоракўл тумани", ru: "Каракульский район" },
+      { uz_lat: "Peşku tumani", uz_cyr: "Пешку тумани", ru: "Пешкунский район" },
+      { uz_lat: "Qorakól tumani", uz_cyr: "Қоракўл тумани", ru: "Каракульский район" },
       { uz_lat: "Qorovulbozor tumani", uz_cyr: "Қоровулбозор тумани", ru: "Караулбазарский район" },
       { uz_lat: "Romitan tumani", uz_cyr: "Ромитан тумани", ru: "Ромитанский район" },
-      { uz_lat: "Shofirkon tumani", uz_cyr: "Шофиркон тумани", ru: "Шафирканский район" },
+      { uz_lat: "Şofirkon tumani", uz_cyr: "Шофиркон тумани", ru: "Шафирканский район" },
       { uz_lat: "Vobkent tumani", uz_cyr: "Вобкент тумани", ru: "Вабкентский район" }
     ]
   },
   {
     id: "fargona",
-    uz_lat: "Farg'ona viloyati", uz_cyr: "Фарғона вилояти", ru: "Ферганская область",
+    uz_lat: "Farǵona viloyati", uz_cyr: "Фарғона вилояти", ru: "Ферганская область",
     districts: [
-      { uz_lat: "Farg'ona shahri", uz_cyr: "Фарғона шаҳри", ru: "г. Фергана" },
-      { uz_lat: "Qo'qon shahri", uz_cyr: "Қўқон шаҳри", ru: "г. Коканд" },
-      { uz_lat: "Marg'ilon shahri", uz_cyr: "Марғилон шаҳри", ru: "г. Маргилан" },
-      { uz_lat: "Quvasoy shahri", uz_cyr: "Қувасой шаҳри", ru: "г. Кувасай" },
-      { uz_lat: "Bag'dod tumani", uz_cyr: "Бағдод тумани", ru: "Багдадский район" },
-      { uz_lat: "Beshariq tumani", uz_cyr: "Бешариқ тумани", ru: "Бешарыкский район" },
+      { uz_lat: "Farǵona şahri", uz_cyr: "Фарғона шаҳри", ru: "г. Фергана" },
+      { uz_lat: "Qóqon şahri", uz_cyr: "Қўқон шаҳри", ru: "г. Коканд" },
+      { uz_lat: "Marǵilon şahri", uz_cyr: "Марғилон шаҳри", ru: "г. Маргилан" },
+      { uz_lat: "Quvasoy şahri", uz_cyr: "Қувасой шаҳри", ru: "г. Кувасай" },
+      { uz_lat: "Baǵdod tumani", uz_cyr: "Бағдод тумани", ru: "Багдадский район" },
+      { uz_lat: "Beşariq tumani", uz_cyr: "Бешариқ тумани", ru: "Бешарыкский район" },
       { uz_lat: "Buvayda tumani", uz_cyr: "Бувайда тумани", ru: "Бувайдинский район" },
-      { uz_lat: "Dang'ara tumani", uz_cyr: "Данғара тумани", ru: "Дангаринский район" },
+      { uz_lat: "Dańara tumani", uz_cyr: "Данғара тумани", ru: "Дангаринский район" },
       { uz_lat: "Furqat tumani", uz_cyr: "Фурқат тумани", ru: "Фуркатский район" },
       { uz_lat: "Oltiariq tumani", uz_cyr: "Олтиариқ тумани", ru: "Алтыарыкский район" },
-      { uz_lat: "Qo'shtepa tumani", uz_cyr: "Қўштепа тумани", ru: "Куштепинский район" },
+      { uz_lat: "Qóştepa tumani", uz_cyr: "Қўштепа тумани", ru: "Куштепинский район" },
       { uz_lat: "Quva tumani", uz_cyr: "Қува тумани", ru: "Кувинский район" },
-      { uz_lat: "Rishton tumani", uz_cyr: "Риштон тумани", ru: "Риштанский район" },
-      { uz_lat: "So'x tumani", uz_cyr: "Сўх тумани", ru: "Сохский район" },
-      { uz_lat: "Toshloq tumani", uz_cyr: "Тошлоқ тумани", ru: "Ташлакский район" },
-      { uz_lat: "Uchko'prik tumani", uz_cyr: "Учкўприк тумани", ru: "Учкуприкский район" },
-      { uz_lat: "O'zbekiston tumani", uz_cyr: "Ўзбекистон тумани", ru: "Узбекистанский район" },
+      { uz_lat: "Rişton tumani", uz_cyr: "Риштон тумани", ru: "Риштанский район" },
+      { uz_lat: "Sóx tumani", uz_cyr: "Сўх тумани", ru: "Сохский район" },
+      { uz_lat: "Toşloq tumani", uz_cyr: "Тошлоқ тумани", ru: "Ташлакский район" },
+      { uz_lat: "Uçkóprik tumani", uz_cyr: "Учкўприк тумани", ru: "Учкуприкский район" },
+      { uz_lat: "Ózbekiston tumani", uz_cyr: "Ўзбекистон тумани", ru: "Узбекистанский район" },
       { uz_lat: "Yozyovon tumani", uz_cyr: "Ёзёвон тумани", ru: "Язъяванский район" }
     ]
   },
@@ -173,15 +194,15 @@ const REGIONS_DATA = [
     id: "jizzax",
     uz_lat: "Jizzax viloyati", uz_cyr: "Жиззах вилояти", ru: "Джизакская область",
     districts: [
-      { uz_lat: "Jizzax shahri", uz_cyr: "Жиззах шаҳри", ru: "г. Джизак" },
+      { uz_lat: "Jizzax şahri", uz_cyr: "Жиззах шаҳри", ru: "г. Джизак" },
       { uz_lat: "Arnasoy tumani", uz_cyr: "Арнасой тумани", ru: "Арнасайский район" },
       { uz_lat: "Baxmal tumani", uz_cyr: "Бахмал тумани", ru: "Бахмальский район" },
-      { uz_lat: "Do'stlik tumani", uz_cyr: "Дўстлик тумани", ru: "Дустликский район" },
-      { uz_lat: "Forish tumani", uz_cyr: "Фориш тумани", ru: "Фаришский район" },
-      { uz_lat: "G'allaorol tumani", uz_cyr: "Ғаллаорол тумани", ru: "Галляаральский район" },
-      { uz_lat: "Mirzacho'l tumani", uz_cyr: "Мирзачўл тумани", ru: "Мирзачульский район" },
+      { uz_lat: "Dóstlik tumani", uz_cyr: "Дўстлик тумани", ru: "Дустликский район" },
+      { uz_lat: "Foriş tumani", uz_cyr: "Фориш тумани", ru: "Фаришский район" },
+      { uz_lat: "Ǵallaorol tumani", uz_cyr: "Ғаллаорол тумани", ru: "Галляаральский район" },
+      { uz_lat: "Mirzaçól tumani", uz_cyr: "Мирзачўл тумани", ru: "Мирзачульский район" },
       { uz_lat: "Paxtakor tumani", uz_cyr: "Пахтакор тумани", ru: "Пахтакорский район" },
-      { uz_lat: "Sharof Rashidov tumani", uz_cyr: "Шароф Рашидов тумани", ru: "Шараф-Рашидовский район" },
+      { uz_lat: "Şarof Raşidov tumani", uz_cyr: "Шароф Рашидов тумани", ru: "Шараф-Рашидовский район" },
       { uz_lat: "Yangiobod tumani", uz_cyr: "Янгиобод тумани", ru: "Янгиабадский район" },
       { uz_lat: "Zafarobod tumani", uz_cyr: "Зафаробод тумани", ru: "Зафарабадский район" },
       { uz_lat: "Zarbdor tumani", uz_cyr: "Зарбдор тумани", ru: "Зарбдарский район" },
@@ -192,94 +213,94 @@ const REGIONS_DATA = [
     id: "namangan",
     uz_lat: "Namangan viloyati", uz_cyr: "Наманган вилояти", ru: "Наманганская область",
     districts: [
-      { uz_lat: "Namangan shahri", uz_cyr: "Наманган шаҳри", ru: "г. Наманган" },
-      { uz_lat: "Chortoq tumani", uz_cyr: "Чортоқ тумани", ru: "Чартакский район" },
-      { uz_lat: "Chust tumani", uz_cyr: "Чуст тумани", ru: "Чустский район" },
+      { uz_lat: "Namangan şahri", uz_cyr: "Наманган шаҳри", ru: "г. Наманган" },
+      { uz_lat: "Çortoq tumani", uz_cyr: "Чортоқ тумани", ru: "Чартакский район" },
+      { uz_lat: "Çust tumani", uz_cyr: "Чуст тумани", ru: "Чустский район" },
       { uz_lat: "Kosonsoy tumani", uz_cyr: "Косонсой тумани", ru: "Касансайский район" },
-      { uz_lat: "Mingbuloq tumani", uz_cyr: "Мингбулоқ тумани", ru: "Мингбулакский район" },
+      { uz_lat: "Mińbuloq tumani", uz_cyr: "Мингбулоқ тумани", ru: "Мингбулакский район" },
       { uz_lat: "Norin tumani", uz_cyr: "Норин тумани", ru: "Нарынский район" },
       { uz_lat: "Pop tumani", uz_cyr: "Поп тумани", ru: "Папский район" },
-      { uz_lat: "To'raqo'rg'on tumani", uz_cyr: "Тўрақўрғон тумани", ru: "Туракурганский район" },
-      { uz_lat: "Uchqo'rg'on tumani", uz_cyr: "Учқўрғон тумани", ru: "Учкурганский район" },
-      { uz_lat: "Uychi tumani", uz_cyr: "Уйчи тумани", ru: "Уйчинский район" },
-      { uz_lat: "Yangiqo'rg'on tumani", uz_cyr: "Янгиқўрғон тумани", ru: "Янгикурганский район" }
+      { uz_lat: "Tóraqórǵon tumani", uz_cyr: "Тўрақўрғон тумани", ru: "Туракурганский район" },
+      { uz_lat: "Uçqórǵon tumani", uz_cyr: "Учқўрғон тумани", ru: "Учкурганский район" },
+      { uz_lat: "Uyçi tumani", uz_cyr: "Уйчи тумани", ru: "Уйчинский район" },
+      { uz_lat: "Yangiqórǵon tumani", uz_cyr: "Янгиқўрғон тумани", ru: "Янгикурганский район" }
     ]
   },
   {
     id: "navoiy",
     uz_lat: "Navoiy viloyati", uz_cyr: "Навоий вилояти", ru: "Навоийская область",
     districts: [
-      { uz_lat: "Navoiy shahri", uz_cyr: "Навоий шаҳри", ru: "г. Навои" },
-      { uz_lat: "Zarafshon shahri", uz_cyr: "Зарафшон шаҳри", ru: "г. Зарафшан" },
-      { uz_lat: "G'ozg'on shahri", uz_cyr: "Ғозғон шаҳри", ru: "г. Газган" },
+      { uz_lat: "Navoiy şahri", uz_cyr: "Навоий шаҳри", ru: "г. Навои" },
+      { uz_lat: "Zarafşon şahri", uz_cyr: "Зарафшон шаҳри", ru: "г. Зарафшан" },
+      { uz_lat: "Ǵózǵon şahri", uz_cyr: "Ғозғон шаҳри", ru: "г. Газган" },
       { uz_lat: "Karmana tumani", uz_cyr: "Кармана тумани", ru: "Карманинский район" },
       { uz_lat: "Konimex tumani", uz_cyr: "Конимех тумани", ru: "Канимехский район" },
       { uz_lat: "Navbahor tumani", uz_cyr: "Навбаҳор тумани", ru: "Навбахорский район" },
       { uz_lat: "Nurota tumani", uz_cyr: "Нурота тумани", ru: "Нуратинский район" },
       { uz_lat: "Qiziltepa tumani", uz_cyr: "Қизилтепа тумани", ru: "Кызылтепинский район" },
       { uz_lat: "Tomdi tumani", uz_cyr: "Томди тумани", ru: "Тамдынский район" },
-      { uz_lat: "Uchquduq tumani", uz_cyr: "Учқудуқ тумани", ru: "Учкудукский район" },
-      { uz_lat: "Xatirchi tumani", uz_cyr: "Хатирчи тумани", ru: "Хатырчинский район" }
+      { uz_lat: "Uçquduq tumani", uz_cyr: "Учқудуқ тумани", ru: "Учкудукский район" },
+      { uz_lat: "Xatirçi tumani", uz_cyr: "Хатирчи тумани", ru: "Хатырчинский район" }
     ]
   },
   {
     id: "qashqadaryo",
-    uz_lat: "Qashqadaryo viloyati", uz_cyr: "Қашқадарё вилояти", ru: "Кашкадарьинская область",
+    uz_lat: "Qaşqadaryo viloyati", uz_cyr: "Қашқадарё вилояти", ru: "Кашкадарьинская область",
     districts: [
-      { uz_lat: "Qarshi shahri", uz_cyr: "Қарши шаҳри", ru: "г. Карши" },
-      { uz_lat: "Shahrisabz shahri", uz_cyr: "Шаҳрисабз шаҳри", ru: "г. Шахрисабз" },
-      { uz_lat: "Chiroqchi tumani", uz_cyr: "Чироқчи тумани", ru: "Чиракчинский район" },
+      { uz_lat: "Qarşi şahri", uz_cyr: "Қарши шаҳри", ru: "г. Карши" },
+      { uz_lat: "Şahrisabz şahri", uz_cyr: "Шаҳрисабз шаҳри", ru: "г. Шахрисабз" },
+      { uz_lat: "Çiroqçi tumani", uz_cyr: "Чироқчи тумани", ru: "Чиракчинский район" },
       { uz_lat: "Dehqonobod tumani", uz_cyr: "Деҳқонобод тумани", ru: "Дехканабадский район" },
-      { uz_lat: "G'uzor tumani", uz_cyr: "Ғузор тумани", ru: "Гузарский район" },
+      { uz_lat: "Ǵuzor tumani", uz_cyr: "Ғузор тумани", ru: "Гузарский район" },
       { uz_lat: "Kasbi tumani", uz_cyr: "Касби тумани", ru: "Касбийский район" },
       { uz_lat: "Kitob tumani", uz_cyr: "Китоб тумани", ru: "Китабский район" },
-      { uz_lat: "Ko'kdala tumani", uz_cyr: "Кўкдала тумани", ru: "Кукдалинский район" },
+      { uz_lat: "Kókdale tumani", uz_cyr: "Кўкдала тумани", ru: "Кукдалинский район" },
       { uz_lat: "Koson tumani", uz_cyr: "Косон тумани", ru: "Касанский район" },
-      { uz_lat: "Mirishkor tumani", uz_cyr: "Миришкор тумани", ru: "Миришкорский район" },
+      { uz_lat: "Mirişkor tumani", uz_cyr: "Миришкор тумани", ru: "Миришкорский район" },
       { uz_lat: "Muborak tumani", uz_cyr: "Муборак тумани", ru: "Мубарекский район" },
-      { uz_lat: "Nishon tumani", uz_cyr: "Нишон тумани", ru: "Нишанский район" },
-      { uz_lat: "Qamashi tumani", uz_cyr: "Қамаши тумани", ru: "Камашинский район" },
-      { uz_lat: "Yakkabog' tumani", uz_cyr: "Яккабоғ тумани", ru: "Яккабагский район" }
+      { uz_lat: "Nişon tumani", uz_cyr: "Нишон тумани", ru: "Нишанский район" },
+      { uz_lat: "Qamaşi tumani", uz_cyr: "Қамаши тумани", ru: "Камашинский район" },
+      { uz_lat: "Yakkaboǵ tumani", uz_cyr: "Яккабоғ тумани", ru: "Яккабагский район" }
     ]
   },
   {
     id: "qoraqalpogiston",
-    uz_lat: "Qoraqalpog'iston Respublikasi", uz_cyr: "Қорақалпоғистон Республикаси", ru: "Республика Каракалпакстан",
+    uz_lat: "Qoraqalpóǵiston Respublikasi", uz_cyr: "Қорақалпоғистон Республикаси", ru: "Республика Каракалпакстан",
     districts: [
-      { uz_lat: "Nukus shahri", uz_cyr: "Нукус шаҳри", ru: "г. Нукус" },
+      { uz_lat: "Nukus şahri", uz_cyr: "Нукус шаҳри", ru: "г. Нукус" },
       { uz_lat: "Amudaryo tumani", uz_cyr: "Амударё тумани", ru: "Амударьинский район" },
       { uz_lat: "Beruniy tumani", uz_cyr: "Беруний тумани", ru: "Берунийский район" },
-      { uz_lat: "Bo'zatov tumani", uz_cyr: "Бўзатов тумани", ru: "Бозатауский район" },
-      { uz_lat: "Chimboy tumani", uz_cyr: "Чимбой тумани", ru: "Чимбайский район" },
+      { uz_lat: "Bózatóv tumani", uz_cyr: "Бўзатов тумани", ru: "Бозатауский район" },
+      { uz_lat: "Çimboy tumani", uz_cyr: "Чимбой тумани", ru: "Чимбайский район" },
       { uz_lat: "Ellikqal'a tumani", uz_cyr: "Элликқалъа тумани", ru: "Элликкалинский район" },
       { uz_lat: "Kegeyli tumani", uz_cyr: "Кегейли тумани", ru: "Кегейлийский район" },
-      { uz_lat: "Mo'ynoq tumani", uz_cyr: "Мўйноқ тумани", ru: "Муйнакский район" },
-      { uz_lat: "Qanliko'l tumani", uz_cyr: "Қонликўл тумани", ru: "Канлыкульский район" },
-      { uz_lat: "Qo'ng'irot tumani", uz_cyr: "Қўнғирот тумани", ru: "Кунградский район" },
+      { uz_lat: "Móynoq tumani", uz_cyr: "Мўйноқ тумани", ru: "Муйнакский район" },
+      { uz_lat: "Qanlikól tumani", uz_cyr: "Қонликўл тумани", ru: "Канлыкульский район" },
+      { uz_lat: "Qóńirot tumani", uz_cyr: "Қўнғирот тумани", ru: "Кунградский район" },
       { uz_lat: "Qorao'zak tumani", uz_cyr: "Қораўзак тумани", ru: "Караузякский район" },
-      { uz_lat: "Shumanay tumani", uz_cyr: "Шуманай тумани", ru: "Шуманайский район" },
+      { uz_lat: "Şumanay tumani", uz_cyr: "Шуманай тумани", ru: "Шуманайский район" },
       { uz_lat: "Taxiatosh tumani", uz_cyr: "Тахиатош тумани", ru: "Тахиаташский район" },
-      { uz_lat: "Taxtako'pir tumani", uz_cyr: "Тахтакўпир тумани", ru: "Тахтакупырский район" },
-      { uz_lat: "To'rtko'l tumani", uz_cyr: "Тўрткўл тумани", ru: "Турткульский район" },
-      { uz_lat: "Xo'jayli tumani", uz_cyr: "Хўжайли тумани", ru: "Ходжейлийский район" }
+      { uz_lat: "Taxtakópir tumani", uz_cyr: "Тахтакўпир тумани", ru: "Тахтакупырский район" },
+      { uz_lat: "Tórtkól tumani", uz_cyr: "Тўрткўл тумани", ru: "Турткульский район" },
+      { uz_lat: "Xójayli tumani", uz_cyr: "Хўжайли тумани", ru: "Ходжейлийский район" }
     ]
   },
   {
     id: "samarqand",
     uz_lat: "Samarqand viloyati", uz_cyr: "Самарқанд вилояти", ru: "Самаркандская область",
     districts: [
-      { uz_lat: "Samarqand shahri", uz_cyr: "Самарқанд шаҳри", ru: "г. Самарканд" },
-      { uz_lat: "Kattaqo'rg'on shahri", uz_cyr: "Каттақўрғон шаҳри", ru: "г. Каттакурган" },
-      { uz_lat: "Bulung'ur tumani", uz_cyr: "Булунғур тумани", ru: "Булунгурский район" },
-      { uz_lat: "Ishtixon tumani", uz_cyr: "Иштихон тумани", ru: "Иштыханский район" },
+      { uz_lat: "Samarqand şahri", uz_cyr: "Самарқанд шаҳри", ru: "г. Самарканд" },
+      { uz_lat: "Kattaqórǵon şahri", uz_cyr: "Каттақўрғон шаҳри", ru: "г. Каттакурган" },
+      { uz_lat: "Buluńur tumani", uz_cyr: "Булунғур тумани", ru: "Булунгурский район" },
+      { uz_lat: "Iştixon tumani", uz_cyr: "Иштихон тумани", ru: "Иштыханский район" },
       { uz_lat: "Jomboy tumani", uz_cyr: "Жомбой тумани", ru: "Джамбайский район" },
       { uz_lat: "Narpay tumani", uz_cyr: "Нарпай тумани", ru: "Нарпайский район" },
       { uz_lat: "Nurobod tumani", uz_cyr: "Нуробод тумани", ru: "Нурабадский район" },
       { uz_lat: "Oqdaryo tumani", uz_cyr: "Оқдарё тумани", ru: "Акдарьинский район" },
-      { uz_lat: "Pastdarg'om tumani", uz_cyr: "Пастдарғом тумани", ru: "Пастдаргомский район" },
-      { uz_lat: "Paxtachi tumani", uz_cyr: "Пахтачи тумани", ru: "Пахтачийский район" },
+      { uz_lat: "Pastdarǵom tumani", uz_cyr: "Пастдарғом тумани", ru: "Пастдаргомский район" },
+      { uz_lat: "Paxtaçi tumani", uz_cyr: "Пахтачи тумани", ru: "Пахтачийский район" },
       { uz_lat: "Payariq tumani", uz_cyr: "Пайариқ тумани", ru: "Пайарыкский район" },
-      { uz_lat: "Qo'shrabot tumani", uz_cyr: "Қўшработ тумани", ru: "Кушрабадский район" },
+      { uz_lat: "Qóşrabot tumani", uz_cyr: "Қўшработ тумани", ru: "Кушрабадский район" },
       { uz_lat: "Toyloq tumani", uz_cyr: "Тойлоқ тумани", ru: "Тайлакский район" },
       { uz_lat: "Urgut tumani", uz_cyr: "Ургут тумани", ru: "Ургутский район" }
     ]
@@ -288,9 +309,9 @@ const REGIONS_DATA = [
     id: "sirdaryo",
     uz_lat: "Sirdaryo viloyati", uz_cyr: "Сирдарё вилояти", ru: "Сырдарьинская область",
     districts: [
-      { uz_lat: "Guliston shahri", uz_cyr: "Гулистон шаҳри", ru: "г. Гулистан" },
-      { uz_lat: "Shirin shahri", uz_cyr: "Ширин шаҳри", ru: "г. Ширин" },
-      { uz_lat: "Yangiyer shahri", uz_cyr: "Янгиер шаҳри", ru: "г. Янгиер" },
+      { uz_lat: "Guliston şahri", uz_cyr: "Гулистон шаҳри", ru: "г. Гулистан" },
+      { uz_lat: "Şirin şahri", uz_cyr: "Ширин шаҳри", ru: "г. Ширин" },
+      { uz_lat: "Yangiyer şahri", uz_cyr: "Янгиер шаҳри", ru: "г. Янгиер" },
       { uz_lat: "Boyovut tumani", uz_cyr: "Боёвут тумани", ru: "Баяутский район" },
       { uz_lat: "Mirzaobod tumani", uz_cyr: "Мирзаобод тумани", ru: "Мирзаабадский район" },
       { uz_lat: "Oqoltin tumani", uz_cyr: "Оқолтин тумани", ru: "Акалтынский район" },
@@ -303,19 +324,19 @@ const REGIONS_DATA = [
     id: "surxondaryo",
     uz_lat: "Surxondaryo viloyati", uz_cyr: "Сурхондарё вилояти", ru: "Сурхандарьинская область",
     districts: [
-      { uz_lat: "Termiz shahri", uz_cyr: "Термиз шаҳри", ru: "г. Термез" },
+      { uz_lat: "Termiz şahri", uz_cyr: "Термиз шаҳри", ru: "г. Термез" },
       { uz_lat: "Angor tumani", uz_cyr: "Ангор тумани", ru: "Ангорский район" },
       { uz_lat: "Bandixon tumani", uz_cyr: "Бандихон тумани", ru: "Бандиханский район" },
       { uz_lat: "Boysun tumani", uz_cyr: "Бойсун тумани", ru: "Байсунский район" },
       { uz_lat: "Denov tumani", uz_cyr: "Денов тумани", ru: "Денауский район" },
-      { uz_lat: "Jarqo'rg'on tumani", uz_cyr: "Жарқўрғон тумани", ru: "Джаркурганский район" },
+      { uz_lat: "Jarqórǵon tumani", uz_cyr: "Жарқўрғон тумани", ru: "Джаркурганский район" },
       { uz_lat: "Muzrabot tumani", uz_cyr: "Музработ тумани", ru: "Музрабадский район" },
       { uz_lat: "Oltinsoy tumani", uz_cyr: "Олтинсой тумани", ru: "Алтынсайский район" },
       { uz_lat: "Qiziriq tumani", uz_cyr: "Қизириқ тумани", ru: "Кизирикский район" },
-      { uz_lat: "Qumqo'rg'on tumani", uz_cyr: "Қумқўрғон тумани", ru: "Кумкурганский район" },
+      { uz_lat: "Qumqórǵon tumani", uz_cyr: "Қумқўрғон тумани", ru: "Кумкурганский район" },
       { uz_lat: "Sariosiyo tumani", uz_cyr: "Сариосиё тумани", ru: "Сариасийский район" },
-      { uz_lat: "Sherobod tumani", uz_cyr: "Шеробод тумани", ru: "Шерабадский район" },
-      { uz_lat: "Sho'rchi tumani", uz_cyr: "Шўрчи тумани", ru: "Шурчинский район" },
+      { uz_lat: "Şerobod tumani", uz_cyr: "Шеробод тумани", ru: "Шерабадский район" },
+      { uz_lat: "Şórçi tumani", uz_cyr: "Шўрчи тумани", ru: "Шурчинский район" },
       { uz_lat: "Uzun tumani", uz_cyr: "Узун тумани", ru: "Узунский район" }
     ]
   },
@@ -323,72 +344,72 @@ const REGIONS_DATA = [
     id: "xorazm",
     uz_lat: "Xorazm viloyati", uz_cyr: "Хоразм вилояти", ru: "Хорезмская область",
     districts: [
-      { uz_lat: "Urganch shahri", uz_cyr: "Урганч шаҳри", ru: "г. Ургенч" },
-      { uz_lat: "Xiva shahri", uz_cyr: "Хива шаҳри", ru: "г. Хива" },
-      { uz_lat: "Bog'ot tumani", uz_cyr: "Боғот тумани", ru: "Багатский район" },
+      { uz_lat: "Urganç şahri", uz_cyr: "Урганч шаҳри", ru: "г. Ургенч" },
+      { uz_lat: "Xiva şahri", uz_cyr: "Хива шаҳри", ru: "г. Хива" },
+      { uz_lat: "Boǵot tumani", uz_cyr: "Боғот тумани", ru: "Багатский район" },
       { uz_lat: "Gurlan tumani", uz_cyr: "Гурлан тумани", ru: "Гурленский район" },
       { uz_lat: "Hazorasp tumani", uz_cyr: "Ҳазорасп тумани", ru: "Хазараспский район" },
-      { uz_lat: "Qo'shko'pir tumani", uz_cyr: "Қўшкўпир тумани", ru: "Кошкупырский район" },
-      { uz_lat: "Shovot tumani", uz_cyr: "Шовот тумани", ru: "Шаватский район" },
+      { uz_lat: "Qóşkopir tumani", uz_cyr: "Қўшкўпир тумани", ru: "Кошкупырский район" },
+      { uz_lat: "Şovot tumani", uz_cyr: "Шовот тумани", ru: "Шаватский район" },
       { uz_lat: "Tuproqqal'a tumani", uz_cyr: "Тупроққалъа тумани", ru: "Тупраккалинский район" },
-      { uz_lat: "Urganch tumani", uz_cyr: "Урганч тумани", ru: "Ургенчский район" },
+      { uz_lat: "Urganç tumani", uz_cyr: "Урганч тумани", ru: "Ургенчский район" },
       { uz_lat: "Xonqa tumani", uz_cyr: "Хонқа тумани", ru: "Ханкинский район" },
       { uz_lat: "Yangiariq tumani", uz_cyr: "Янгиариқ тумани", ru: "Янгиарыкский район" },
-      { uz_lat: "Yangibozor tumani", uz_cyr: "Янгибозор тумани", ru: "Янгибазарский район" }
+      { uz_lat: "Yangibozor tumani", uz_cyr: "Янгибазор тумани", ru: "Янгибазарский район" }
     ]
   }
 ];
 
 const I18N = {
   uz_lat: {
-    all_regions: "Barcha hududlar",
-    all_districts: "Barcha shahar / tumanlar",
-    cat_all: "Barchasi",
-    cat_uz: "O'zbekiston yangiliklari",
+    all_regions: "Barça hududlar",
+    all_districts: "Barça şahar / tumanlar",
+    cat_all: "Barçasi",
+    cat_uz: "Ózbekiston yangiliklari",
     cat_world: "Dunyo yangiliklari",
     cat_sport: "Sport yangiliklari",
     cat_local: "Xalq reportaj",
     btn_back: "Orqaga",
     reels_title: "Xalq reportajlari",
     reels_sub: "3 daqiqalik videolar (30 kun saqlanadi)",
-    obj_title: "Yangi ochilgan obyektlar",
-    obj_sub: "Viloyat va tuman bo'yicha saralash",
-    up_title: "Reportaj yuborish",
-    up_sub: "3 daqiqagacha video reportaj (admin tasdiqlagach chiqadi)",
-    need_profile_msg: "Reportaj yuborish uchun avval Profil bo'limida ism, yosh va hududingizni to'ldirib ro'yxatdan o'ting.",
-    go_profile_btn: "Profilga o'tish",
+    obj_title: "Yangi oçilgan obyektlar",
+    obj_sub: "Viloyat va tuman bÓyiça saralash",
+    up_title: "Reportaj yuboriş",
+    up_sub: "3 daqiqagaça video reportaj (admin tasdiqlagaç çiqadi)",
+    need_profile_msg: "Reportaj yuboriş uçun avval Profil bÓlimida ism, yoş va hududingizni tóldirib róyxatdan óting.",
+    go_profile_btn: "Profilga ótiş",
     lbl_region: "Viloyat / Hudud",
-    lbl_district: "Shahar / Tuman",
+    lbl_district: "Şahar / Tuman",
     lbl_title: "Sarlavha",
     lbl_desc: "Tavsif",
-    lbl_video_file: "Video fayl tanlang (3 daqiqagacha)",
-    btn_submit_rep: "Reportajni yuborish",
+    lbl_video_file: "Video fayl tańlań (3 daqiqagaça)",
+    btn_submit_rep: "Reportajni yuboriş",
     prof_title: "Profil",
     prof_sub: "Ma'lumotlaringiz va joylagan videolaringiz",
-    prof_form_title: "Ro'yxatdan o'tish / Tahrirlash",
+    prof_form_title: "Róyxatdan ótiş / Tahrirlaș",
     lbl_fullname: "Ism va familiya",
-    lbl_age: "Yosh",
+    lbl_age: "Yoş",
     lbl_avatar: "Profil rasmi (ixtiyoriy)",
-    btn_save_profile: "Profilni saqlash",
+    btn_save_profile: "Profilni saqlaş",
     my_videos_title: "Mening videolarim",
-    contact_admin_title: "Admin bilan bog'lanish",
+    contact_admin_title: "Admin bilan boǵlaniş",
     adm_title: "Admin panel",
     adm_sub: "Yangiliklar, reportajlar, AI, slayd, reklama, obyekt va aloqa",
-    st_users: "Foydalanuvchi",
+    st_users: "Foydalanuvçi",
     st_news: "Yangilik",
     st_rep: "Reportaj",
     st_obj: "Obyekt",
     nav_home: "Asosiy",
     nav_reels: "Reportaj",
     nav_obj: "Obyektlar",
-    nav_upload: "Yuklash",
+    nav_upload: "Yuklaş",
     nav_profile: "Profil",
     nav_admin: "Admin",
     loading: "Yuklanmoqda...",
     uploading: "Yuklanmoqda...",
-    empty_news: "Hozircha yangiliklar yo'q",
-    empty_reels: "Bu hududda tasdiqlangan reportajlar yo'q",
-    empty_obj: "Bu hududda yangi obyektlar yo'q",
+    empty_news: "Hozirça yangiliklar yóq",
+    empty_reels: "Bu hududda tasdiqlangan reportajlar yóq",
+    empty_obj: "Bu hududda yangi obyektlar yóq",
     ad_badge: "Reklama",
     details_btn: "Batafsil",
     days_30: "30 kun saqlanadi",
@@ -507,11 +528,13 @@ const I18N = {
   }
 };
 
-// O'ZBEK LOTIN <-> KIRILL TRANSLITERATSIYA
+// O'ZBEK LOTIN <-> KIRILL TRANSLITERATSIYA (Ş, Ç, Ó, Ǵ harflari bilan)
 const LAT_TO_CYR = {
-  "o'": "ў", "g'": "ғ", "sh": "ш", "ch": "ч", "yo": "ё", "yu": "ю", "ya": "я", "ye": "е",
-  "O'": "Ў", "G'": "Ғ", "Sh": "Ш", "Ch": "Ч", "Yo": "Ё", "Yu": "Ю", "Ya": "Я", "Ye": "Е",
-  "SH": "Ш", "CH": "Ч", "YO": "Ё", "YU": "Ю", "YA": "Я", "YE": "Е",
+  "ç": "ч", "ş": "ш", "ó": "ў", "ǵ": "ғ",
+  "Ç": "Ч", "Ş": "Ш", "Ó": "Ў", "Ǵ": "Ғ",
+  "ch": "ч", "sh": "ш", "o'": "ў", "g'": "ғ", "yo": "ё", "yu": "ю", "ya": "я", "ye": "е",
+  "Ch": "Ч", "Sh": "Ш", "O'": "Ў", "G'": "Ғ", "Yo": "Ё", "Yu": "Ю", "Ya": "Я", "Ye": "Е",
+  "CH": "Ч", "SH": "Ш", "YO": "Ё", "YU": "Ю", "YA": "Я", "YE": "Е",
   "a": "а", "b": "б", "d": "д", "e": "э", "f": "ф", "g": "г", "h": "ҳ", "i": "и", "j": "ж",
   "k": "к", "l": "л", "m": "м", "n": "н", "o": "о", "p": "п", "q": "қ", "r": "р", "s": "с",
   "t": "т", "u": "у", "v": "в", "x": "х", "y": "й", "z": "з", "'": "ъ",
@@ -524,29 +547,37 @@ const CYR_TO_LAT = {
   "а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "yo", "ж": "j",
   "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m", "н": "n", "о": "o",
   "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ф": "f", "х": "x", "ц": "ts",
-  "ч": "ch", "ш": "sh", "щ": "shch", "ъ": "'", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya",
-  "ў": "o'", "қ": "q", "ғ": "g'", "ҳ": "h",
+  "ч": "ç", "ш": "ş", "щ": "şç", "ъ": "'", "ы": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+  "ў": "ó", "қ": "q", "ғ": "ǵ", "ҳ": "h",
   "А": "A", "Б": "B", "В": "V", "Г": "G", "Д": "D", "Е": "E", "Ё": "Yo", "Ж": "J",
   "З": "Z", "И": "I", "Й": "Y", "К": "K", "Л": "L", "М": "M", "Н": "N", "О": "O",
   "П": "P", "Р": "R", "С": "S", "Т": "T", "У": "U", "Ф": "F", "Х": "X", "Ц": "Ts",
-  "Ч": "Ch", "Ш": "Sh", "Щ": "Shch", "Ъ": "'", "Ы": "I", "Ь": "", "Э": "E", "Ю": "Yu", "Я": "Ya",
-  "Ў": "O'", "Қ": "Q", "Ғ": "G'", "Ҳ": "H"
+  "Ч": "Ç", "Ш": "Ş", "Щ": "Şç", "Ъ": "'", "Ы": "I", "Ь": "", "Э": "E", "Ю": "Yu", "Я": "Ya",
+  "Ў": "Ó", "Қ": "Q", "Ғ": "Ǵ", "Ҳ": "H"
 };
 
 function latinToCyrillic(str = "") {
   if (!str) return "";
-  const norm = decodeHtmlEntities(str).replace(/[ʻ’`]/g, "'");
+  const norm = toNewUzLatin(str);
   let res = norm;
-  const multiKeys = ["o'", "g'", "sh", "ch", "yo", "yu", "ya", "ye", "O'", "G'", "Sh", "Ch", "Yo", "Yu", "Ya", "Ye", "SH", "CH", "YO", "YU", "YA", "YE"];
+  const multiKeys = [
+    "o'", "g'", "sh", "ch", "yo", "yu", "ya", "ye",
+    "O'", "G'", "Sh", "Ch", "Yo", "Yu", "Ya", "Ye",
+    "SH", "CH", "YO", "YU", "YA", "YE"
+  ];
   for (const k of multiKeys) {
     res = res.split(k).join(LAT_TO_CYR[k]);
   }
-  return res.split("").map((ch) => LAT_TO_CYR[ch] ?? ch).join("");
+  return res.split("").map((ch) => (Object.prototype.hasOwnProperty.call(LAT_TO_CYR, ch) ? LAT_TO_CYR[ch] : ch)).join("");
 }
 
 function cyrillicToLatin(str = "") {
   if (!str) return "";
-  return decodeHtmlEntities(str).split("").map((ch) => CYR_TO_LAT[ch] ?? ch).join("");
+  const rawLat = decodeHtmlEntities(str)
+    .split("")
+    .map((ch) => (Object.prototype.hasOwnProperty.call(CYR_TO_LAT, ch) ? CYR_TO_LAT[ch] : ch))
+    .join("");
+  return toNewUzLatin(rawLat);
 }
 
 function hasCyrillic(str = "") {
@@ -606,13 +637,13 @@ async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
   return finalStr;
 }
 
-// Bitta matn (lotin yoki kirillda kiritilsa ham) 3 tilda (O'ZB, ЎЗБ, РУС) qaytariladi
+// Bitta matn (lotin yoki kirillda kiritilsa ham) 3 tilda (ÓZB, ЎЗБ, РУС) qaytariladi
 function resolveThreeLangText(sourceText = "", explicitRuText = "") {
   const cleanSrc = decodeHtmlEntities(sourceText);
   const cleanRu = decodeHtmlEntities(explicitRuText);
   const isCyr = hasCyrillic(cleanSrc);
 
-  const uzLat = isCyr ? cyrillicToLatin(cleanSrc) : cleanSrc;
+  const uzLat = toNewUzLatin(isCyr ? cyrillicToLatin(cleanSrc) : cleanSrc);
   const uzCyr = isCyr ? cleanSrc : latinToCyrillic(cleanSrc);
 
   let ru = cleanRu;
@@ -645,8 +676,8 @@ async function hydrateRussianTranslationsForItems(items = []) {
       const curRuTitle = decodeHtmlEntities(item.title_ru || "");
       const curRuContent = decodeHtmlEntities(item.content_ru || "");
 
-      const uzLatTitle = hasCyrillic(uzTitle) ? cyrillicToLatin(uzTitle) : uzTitle;
-      const uzLatContent = hasCyrillic(uzContent) ? cyrillicToLatin(uzContent) : uzContent;
+      const uzLatTitle = hasCyrillic(uzTitle) ? cyrillicToLatin(uzTitle) : toNewUzLatin(uzTitle);
+      const uzLatContent = hasCyrillic(uzContent) ? cyrillicToLatin(uzContent) : toNewUzLatin(uzContent);
 
       if (!curRuTitle && uzLatTitle && !hasRussianSpecificLetters(curRuTitle)) {
         const trTitle = await translateTextApi(uzLatTitle, "uz", "ru");
@@ -665,7 +696,7 @@ async function hydrateRussianTranslationsForItems(items = []) {
   );
 }
 
-// AI tarjima va sarlavha/matnga ajratish (so'zlar orasiga begona so'z qo'shmasdan, HTML kodlarni tozalab)
+// AI tarjima va sarlavha/matnga ajratish (so'zlar orasiga begona so'z qo'shmasdan, yangilangan lotin harflarida)
 async function runAiRewrite() {
   const rawEl = document.getElementById("ai-raw-input");
   const titleUzEl = document.getElementById("adm-news-title-uz");
@@ -675,7 +706,7 @@ async function runAiRewrite() {
 
   const rawText = decodeHtmlEntities(rawEl?.value || "");
   if (!rawText) {
-    alert("Avval AI maydoniga matn tashlang!");
+    alert("Avval AI maydoniga matn tašlań!");
     return;
   }
 
@@ -698,7 +729,7 @@ async function runAiRewrite() {
       if (trEn && trEn !== rawText) uzWorkingText = trEn;
     }
 
-    const cleanUz = decodeHtmlEntities(uzWorkingText);
+    const cleanUz = toNewUzLatin(uzWorkingText);
     const lines = cleanUz
       .split(/\n+/)
       .map((l) => l.trim())
@@ -719,8 +750,8 @@ async function runAiRewrite() {
     if (titleUzEl) titleUzEl.value = finalTitleUz;
     if (contentUzEl) contentUzEl.value = finalBodyUz;
 
-    const latForRuTitle = hasCyrillic(finalTitleUz) ? cyrillicToLatin(finalTitleUz) : finalTitleUz;
-    const latForRuBody = hasCyrillic(finalBodyUz) ? cyrillicToLatin(finalBodyUz) : finalBodyUz;
+    const latForRuTitle = hasCyrillic(finalTitleUz) ? cyrillicToLatin(finalTitleUz) : toNewUzLatin(finalTitleUz);
+    const latForRuBody = hasCyrillic(finalBodyUz) ? cyrillicToLatin(finalBodyUz) : toNewUzLatin(finalBodyUz);
 
     const ruTitle = await translateTextApi(latForRuTitle, "uz", "ru");
     const ruBody = await translateTextApi(latForRuBody, "uz", "ru");
@@ -732,11 +763,11 @@ async function runAiRewrite() {
     RU_TRANSLATION_CACHE[`uz->ru:${latForRuBody}`] = ruBody;
     saveRuCache();
 
-    alert("Matn tozalandi va 3 tilga tayyorlandi!");
+    alert("Matn tozalandi va yangilangan lotin harflarida 3 tilga tayyorlandi!");
   } finally {
     if (aiBtn) {
       aiBtn.disabled = false;
-      aiBtn.textContent = oldLabel || "AI orqali tayyorlash";
+      aiBtn.textContent = oldLabel || "AI orqali tayyorlaş";
     }
   }
 }
@@ -843,18 +874,18 @@ function initRegionSelectors() {
   });
 
   const formConfigs = [
-    { regId: "rep-region", distId: "rep-district", wrapId: "rep-district-wrap" },
-    { regId: "prof-region", distId: "prof-district", wrapId: "prof-district-wrap" },
-    { regId: "adm-news-region", distId: "adm-news-district", wrapId: "adm-news-district-wrap" },
-    { regId: "adm-obj-region", distId: "adm-obj-district", wrapId: "adm-obj-district-wrap" }
+    { regId: "rep-region", distId: "rep-district", wrapId: "rep-district-wrap", defReg: "uzbekistan" },
+    { regId: "prof-region", distId: "prof-district", wrapId: "prof-district-wrap", defReg: "toshkent_shahar" },
+    { regId: "adm-news-region", distId: "adm-news-district", wrapId: "adm-news-district-wrap", defReg: "uzbekistan" },
+    { regId: "adm-obj-region", distId: "adm-obj-district", wrapId: "adm-obj-district-wrap", defReg: "uzbekistan" }
   ];
 
-  formConfigs.forEach(({ regId, distId, wrapId }) => {
+  formConfigs.forEach(({ regId, distId, wrapId, defReg }) => {
     const regEl = document.getElementById(regId);
     if (!regEl) return;
-    const prevReg = regEl.value || "toshkent_shahar";
+    const prevReg = regEl.value || defReg;
     regEl.innerHTML = REGIONS_DATA.map((r) => `<option value="${r.id}">${r[currentLang]}</option>`).join("");
-    regEl.value = prevReg;
+    regEl.value = [...regEl.options].some((o) => o.value === prevReg) ? prevReg : defReg;
     syncDistrictSelect(regId, distId, wrapId, false);
   });
 }
@@ -918,11 +949,13 @@ function getSelectedLocationString(regId, distId) {
 function formatLocationDisplay(locStr = "") {
   if (!locStr) return "";
   const parts = locStr.split(" — ");
-  const regObj = REGIONS_DATA.find((r) => r.uz_lat === parts[0]);
-  const regText = regObj ? regObj[currentLang] : parts[0];
+  const normPart0 = toNewUzLatin(parts[0]);
+  const regObj = REGIONS_DATA.find((r) => r.uz_lat === parts[0] || toNewUzLatin(r.uz_lat) === normPart0);
+  const regText = regObj ? regObj[currentLang] : currentLang === "uz_lat" ? normPart0 : parts[0];
   if (!parts[1]) return regText;
-  const distObj = regObj?.districts?.find((d) => d.uz_lat === parts[1]);
-  const distText = distObj ? distObj[currentLang] : parts[1];
+  const normPart1 = toNewUzLatin(parts[1]);
+  const distObj = regObj?.districts?.find((d) => d.uz_lat === parts[1] || toNewUzLatin(d.uz_lat) === normPart1);
+  const distText = distObj ? distObj[currentLang] : currentLang === "uz_lat" ? normPart1 : parts[1];
   return `${regText} • ${distText}`;
 }
 
@@ -1029,26 +1062,27 @@ function renderProfileSection() {
   if (!card) return;
 
   if (!userProfile) {
-    card.innerHTML = `<div style="font-size:13.5px;color:var(--text-secondary);">Hozircha profil to'ldirilmagan. Pastdagi formadan ro'yxatdan o'ting.</div>`;
+    card.innerHTML = `<div style="font-size:13.5px;color:var(--text-secondary);">Hozirça profil tóldirilmagan. Pastdagi formadan róyxatdan ótiń.</div>`;
     return;
   }
 
+  const displayFullName = currentLang === "uz_lat" ? toNewUzLatin(userProfile.full_name) : userProfile.full_name;
   const avatarHtml = userProfile.avatar_url
-    ? `<img class="avatar-img" src="${userProfile.avatar_url}" alt="${userProfile.full_name}" onclick="openFullscreenMedia('${userProfile.avatar_url}', 'image')" style="cursor:pointer;" />`
-    : `<div class="avatar-placeholder">${(userProfile.full_name || "U").slice(0, 1).toUpperCase()}</div>`;
+    ? `<img class="avatar-img" src="${userProfile.avatar_url}" alt="${displayFullName}" onclick="openFullscreenMedia('${userProfile.avatar_url}', 'image')" style="cursor:pointer;" />`
+    : `<div class="avatar-placeholder">${(displayFullName || "U").slice(0, 1).toUpperCase()}</div>`;
 
   card.innerHTML = `
     <div class="profile-header">
       ${avatarHtml}
       <div>
-        <div style="font-size:16px;font-weight:800;">${userProfile.full_name} (${userProfile.age} yosh)</div>
+        <div style="font-size:16px;font-weight:800;">${displayFullName} (${userProfile.age} yoş)</div>
         <div style="font-size:13px;color:var(--text-muted);margin-top:2px;">${formatLocationDisplay(userProfile.region)}</div>
       </div>
     </div>`;
 
   const nameInp = document.getElementById("prof-name");
   const ageInp = document.getElementById("prof-age");
-  if (nameInp && !nameInp.value) nameInp.value = userProfile.full_name || "";
+  if (nameInp && !nameInp.value) nameInp.value = displayFullName || "";
   if (ageInp && !ageInp.value) ageInp.value = userProfile.age || "";
 }
 
@@ -1146,14 +1180,15 @@ async function loadContactsBox() {
     telegram: "@Kun_24_bot",
     phone: "+998 71 000 00 00",
     email: "info@kun24.uz",
-    note: "Reklama va murojaatlar uchun bog'laning"
+    note: "Reklama va murojaatlar uçun boǵlaniń"
   };
 
+  const noteText = currentLang === "uz_lat" ? toNewUzLatin(c.note || "") : c.note || "";
   const tgHandle = (c.telegram || "").replace(/^@/, "");
   const tgHref = tgHandle ? `https://t.me/${tgHandle}` : "#";
 
   box.innerHTML = `
-    <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">${c.note || ""}</p>
+    <p style="font-size:13.5px;color:var(--text-secondary);margin-bottom:10px;">${noteText}</p>
     <div style="font-size:13.5px;margin-bottom:6px;"><b>Telegram:</b> <a href="${tgHref}" target="_blank" style="color:var(--accent);font-weight:700;">${c.telegram}</a></div>
     <div style="font-size:13.5px;margin-bottom:6px;"><b>Telefon:</b> <a href="tel:${c.phone}" style="color:var(--text-primary);font-weight:700;">${c.phone}</a></div>
     ${c.email ? `<div style="font-size:13.5px;"><b>Email:</b> ${c.email}</div>` : ""}`;
@@ -1169,7 +1204,7 @@ async function uploadFileToStorage(file, folder = "general") {
     upsert: false
   });
 
-  if (error) throw new Error("Fayl yuklashda xato: " + error.message);
+  if (error) throw new Error("Fayl yuklaşda xato: " + error.message);
   const { data } = db.storage.from(MEDIA_BUCKET).getPublicUrl(filePath);
   return data?.publicUrl || "";
 }
@@ -1529,6 +1564,7 @@ async function loadNews() {
         !n.region ||
         n.region === "ALL" ||
         n.region === "O'zbekiston (Respublika)" ||
+        n.region === "Ózbekiston (Respublika)" ||
         n.region.toLowerCase().includes("dunyo") ||
         n.region.toLowerCase().includes("world");
       return matchesLocationFilter(n.region || "", regIdVal, distVal) || isGlobalOrWorld;
@@ -1563,12 +1599,14 @@ async function loadNews() {
     if ((index + 1) % 4 === 0 && adsList && adsList.length > 0) {
       const ad = adsList[adIndex % adsList.length];
       adIndex++;
+      const adTitle = currentLang === "uz_lat" ? toNewUzLatin(ad.title || "") : ad.title || "";
+      const adDesc = currentLang === "uz_lat" ? toNewUzLatin(ad.description || "") : ad.description || "";
       html += `
         <div class="ad-card">
           <span class="ad-label">${t("ad_badge")}</span>
-          ${ad.image_url ? `<img class="news-media" src="${ad.image_url}" alt="${ad.title}" onclick="openFullscreenMedia('${ad.image_url}', 'image')" style="margin-bottom:10px;border-radius:12px;cursor:zoom-in;" />` : ""}
-          <h4 class="news-title">${ad.title}</h4>
-          <p class="news-text">${ad.description || ""}</p>
+          ${ad.image_url ? `<img class="news-media" src="${ad.image_url}" alt="${adTitle}" onclick="openFullscreenMedia('${ad.image_url}', 'image')" style="margin-bottom:10px;border-radius:12px;cursor:zoom-in;" />` : ""}
+          <h4 class="news-title">${adTitle}</h4>
+          <p class="news-text">${adDesc}</p>
           ${ad.link_url ? `<a class="obj-link-btn" href="${ad.link_url}" target="_blank">${t("details_btn")}</a>` : ""}
         </div>`;
     }
@@ -1644,16 +1682,18 @@ async function loadNewObjects() {
 
   container.innerHTML = filtered
     .map((obj) => {
+      const objTitle = currentLang === "uz_lat" ? toNewUzLatin(obj.title || "") : obj.title || "";
+      const objDesc = currentLang === "uz_lat" ? toNewUzLatin(obj.description || "") : obj.description || "";
       const mediaHtml = obj.media_url
         ? obj.media_type === "video"
           ? `<video class="news-media" src="${obj.media_url}" controls playsinline preload="metadata"></video>`
-          : `<img class="news-media" src="${obj.media_url}" alt="${obj.title}" loading="lazy" onclick="openFullscreenMedia('${obj.media_url}', 'image')" style="cursor:zoom-in;" />`
+          : `<img class="news-media" src="${obj.media_url}" alt="${objTitle}" loading="lazy" onclick="openFullscreenMedia('${obj.media_url}', 'image')" style="cursor:zoom-in;" />`
         : "";
 
       const linkBtn = obj.address_or_link
         ? obj.address_or_link.startsWith("http")
           ? `<a class="obj-link-btn" href="${obj.address_or_link}" target="_blank">${t("details_btn")}</a>`
-          : `<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--accent-strong);">${obj.address_or_link}</div>`
+          : `<div style="margin-top:8px;font-size:13px;font-weight:600;color:var(--accent-strong);">${currentLang === "uz_lat" ? toNewUzLatin(obj.address_or_link) : obj.address_or_link}</div>`
         : "";
 
       return `
@@ -1664,8 +1704,8 @@ async function loadNewObjects() {
               <span class="tag-badge">${formatLocationDisplay(obj.region)}</span>
               <span style="font-size:12px;color:var(--text-muted);">${t("new_obj_badge")}</span>
             </div>
-            <h3 class="news-title">${obj.title}</h3>
-            <p class="news-excerpt">${obj.description}</p>
+            <h3 class="news-title">${objTitle}</h3>
+            <p class="news-excerpt">${objDesc}</p>
             ${linkBtn}
             <div class="news-footer-meta" style="margin-top:10px;">
               <span>${formatExactDateTime(obj.created_at)}</span>
@@ -1693,7 +1733,7 @@ async function submitUserReport(e) {
 
   const durationSec = await getVideoDurationSec(file);
   if (durationSec > 180) {
-    alert("Video 3 daqiqadan (180 soniya) uzun bo'lmasligi kerak!");
+    alert("Video 3 daqiqadan (180 soniya) uzun bólmasligi kerak!");
     return;
   }
 
@@ -1727,7 +1767,7 @@ async function submitUserReport(e) {
       prevBox.innerHTML = "";
     }
     initRegionSelectors();
-    alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada ko'rinadi.");
+    alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada kórinadi.");
     openPage("profile", document.querySelector('.nav-btn[data-page="profile"]'));
   } catch (err) {
     alert(err.message);
