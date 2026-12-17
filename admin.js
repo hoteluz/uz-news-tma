@@ -1,248 +1,319 @@
-/* ADMIN MODULE (FAQAT TELEGRAM MINI APP ICHIDA 8495733514 UCHUN) */
-
-function switchAdminTab(btnEl, tabName) {
-  document.querySelectorAll(".a-tab").forEach((tab) => tab.classList.remove("active"));
-  if (btnEl) btnEl.classList.add("active");
-
-  document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("active"));
-  document.getElementById(`admin-tab-${tabName}`)?.classList.add("active");
-}
+let editingNewsId = null;
 
 async function loadAdminDashboard() {
   if (!isAdminUser) return;
-
-  const [{ count: uCount }, { count: nCount }, { count: rCount }, { count: oCount }] = await Promise.all([
-    db.from("users").select("*", { count: "exact", head: true }),
-    db.from("news").select("*", { count: "exact", head: true }).neq("category", "local"),
-    db.from("news").select("*", { count: "exact", head: true }).eq("category", "local"),
-    db.from("new_objects").select("*", { count: "exact", head: true })
-  ]);
-
-  document.getElementById("stat-users").textContent = uCount || 0;
-  document.getElementById("stat-news").textContent = nCount || 0;
-  document.getElementById("stat-reports").textContent = rCount || 0;
-  document.getElementById("stat-objects").textContent = oCount || 0;
-
-  await Promise.all([
-    loadAdminNewsList(),
-    loadAdminReportsList(),
-    loadAdminSlidesAndAds(),
-    loadAdminObjectsList(),
-    loadAdminContactsForm()
-  ]);
+  await loadAdminStats();
+  await loadAdminNewsList();
+  await loadAdminReportsList();
+  await loadAdminSlidesList();
+  await loadAdminFeedAdsList();
+  await loadAdminObjectsList();
+  await loadAdminContactsForm();
 }
 
-/* AI TARJIMA / QAYTA ISHLASH (REWRITE) */
-function runAiRewrite() {
-  const raw = (document.getElementById("ai-raw-input")?.value || "").trim();
-  if (!raw) {
-    alert("Avval matnni kiriting!");
-    return;
+function switchAdminTab(btnEl, tabKey) {
+  document.querySelectorAll(".a-tab").forEach((b) => b.classList.remove("active"));
+  if (btnEl) btnEl.classList.add("active");
+
+  document.querySelectorAll(".admin-panel").forEach((p) => p.classList.remove("active"));
+  document.getElementById(`admin-tab-${tabKey}`)?.classList.add("active");
+}
+
+async function loadAdminStats() {
+  const [uRes, nRes, rRes, oRes] = await Promise.all([
+    db.from("users").select("id", { count: "exact", head: true }),
+    db.from("news").select("id", { count: "exact", head: true }).neq("category", "local"),
+    db.from("news").select("id", { count: "exact", head: true }).eq("category", "local"),
+    db.from("new_objects").select("id", { count: "exact", head: true })
+  ]);
+
+  document.getElementById("stat-users").textContent = String(uRes.count ?? 0);
+  document.getElementById("stat-news").textContent = String(nRes.count ?? 0);
+  document.getElementById("stat-reports").textContent = String(rRes.count ?? 0);
+  document.getElementById("stat-objects").textContent = String(oRes.count ?? 0);
+}
+
+function resetAdminNewsForm() {
+  editingNewsId = null;
+  const form = document.getElementById("adm-news-form");
+  if (form) form.reset();
+
+  const hiddenId = document.getElementById("adm-edit-news-id");
+  if (hiddenId) hiddenId.value = "";
+
+  const formTitle = document.getElementById("adm-news-form-title");
+  if (formTitle) formTitle.textContent = "Yangi yangilik qo'shish";
+
+  const submitBtn = document.getElementById("adm-news-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Tasdiqlash va chiqarish";
   }
 
-  const lines = raw.split(/\n+/).map((s) => s.trim()).filter(Boolean);
-  const firstLine = lines[0] || raw.slice(0, 90);
-  const bodyText = lines.length > 1 ? lines.slice(1).join("\n\n") : raw;
+  ["adm-news-img-preview", "adm-news-video-preview"].forEach((id) => {
+    const box = document.getElementById(id);
+    if (box) {
+      box.style.display = "none";
+      box.innerHTML = "";
+    }
+  });
 
-  const isRussian = /[а-яёА-ЯЁ]/.test(raw) && !/[ўқғҳЎҚҒҲ]/.test(raw);
-  const softEditedTitle = isRussian
-    ? `[Tarjima] ${firstLine.slice(0, 110)}`
-    : firstLine
-        .replace(/\byangi\b/gi, "navbatdagi")
-        .replace(/\bma'lum qildi\b/gi, "xabar berdi")
-        .replace(/\bbo'lib o'tdi\b/gi, "o'tkazildi")
-        .replace(/\bmamlakat\b/gi, "davlat");
-
-  const softEditedBody = isRussian
-    ? `${bodyText}\n\n(Matn o'zbek tiliga o'girildi — tasdiqlashdan oldin tekshirib ko'ring.)`
-    : bodyText
-        .replace(/\bshuningdek\b/gi, "bilan bir qatorda")
-        .replace(/\bta'kidladi\b/gi, "qayd etdi")
-        .replace(/\bmahalliy\b/gi, "hududiy")
-        .replace(/\bko'paydi\b/gi, "ortdi");
-
-  document.getElementById("adm-news-title-uz").value = softEditedTitle;
-  document.getElementById("adm-news-content-uz").value = softEditedBody;
-  alert("AI matnni tayyorladi. Tekshirib, pastdagi «Tasdiqlash va chiqarish» tugmasini bosing.");
-}
-
-function startEditNews(id) {
-  const item = loadedNewsMap[id] || loadedReelsMap[id];
-  if (!item) return;
-
-  document.getElementById("adm-edit-news-id").value = item.id;
-  document.getElementById("adm-news-form-title").textContent = "Yangilikni tahrirlash";
-  document.getElementById("adm-news-cat").value = item.category || "uzbekistan";
-  document.getElementById("adm-news-title-uz").value = item.title_uz || "";
-  document.getElementById("adm-news-title-ru").value = item.title_ru || "";
-  document.getElementById("adm-news-content-uz").value = item.content_uz || "";
-  document.getElementById("adm-news-content-ru").value = item.content_ru || "";
-  document.getElementById("adm-news-submit-btn").textContent = "O'zgarishlarni saqlash";
-
-  switchAdminTab(document.querySelector(".a-tab"), "news");
-  document.getElementById("adm-news-form")?.scrollIntoView({ behavior: "smooth" });
+  if (typeof initRegionSelectors === "function") {
+    initRegionSelectors();
+  }
 }
 
 function cancelEditNews() {
-  document.getElementById("adm-edit-news-id").value = "";
-  document.getElementById("adm-news-form-title").textContent = "Yangi yangilik qo'shish";
-  document.getElementById("adm-news-form")?.reset();
-  document.getElementById("adm-news-submit-btn").textContent = "Tasdiqlash va chiqarish";
-  initRegionSelectors();
+  resetAdminNewsForm();
 }
 
 async function saveAdminNews(e) {
   e.preventDefault();
-  if (!isAdminUser) return;
+  const form = e.target;
+  const submitBtn = document.getElementById("adm-news-submit-btn") || form.querySelector("button[type='submit']");
 
-  const submitBtn = document.getElementById("adm-news-submit-btn");
-  const editId = document.getElementById("adm-edit-news-id").value.trim();
-  const category = document.getElementById("adm-news-cat").value;
-  const locationStr = getSelectedLocationString("adm-news-region", "adm-news-district");
-  const titleUz = document.getElementById("adm-news-title-uz").value.trim();
-  const titleRu = document.getElementById("adm-news-title-ru").value.trim();
-  const contentUz = document.getElementById("adm-news-content-uz").value.trim();
-  const contentRu = document.getElementById("adm-news-content-ru").value.trim();
-  const file = document.getElementById("adm-news-media-file").files?.[0];
+  const category = document.getElementById("adm-news-cat")?.value || "uzbekistan";
+  const region =
+    typeof getSelectedLocationString === "function"
+      ? getSelectedLocationString("adm-news-region", "adm-news-district")
+      : document.getElementById("adm-news-region")?.value || "O'zbekiston (Respublika)";
+
+  const titleUz = (document.getElementById("adm-news-title-uz")?.value || "").trim();
+  const contentUz = (document.getElementById("adm-news-content-uz")?.value || "").trim();
+  let titleRu = (document.getElementById("adm-news-title-ru")?.value || "").trim();
+  let contentRu = (document.getElementById("adm-news-content-ru")?.value || "").trim();
+
+  if (!titleUz || !contentUz) {
+    alert("Sarlavha va matnni to'ldiring!");
+    return;
+  }
+
+  const imgFile = document.getElementById("adm-news-img-file")?.files?.[0];
+  const vidFile = document.getElementById("adm-news-video-file")?.files?.[0];
+
+  const existingId = editingNewsId || document.getElementById("adm-edit-news-id")?.value || "";
+  const existingItem = existingId ? window._admNewsMap?.[existingId] : null;
 
   try {
-    submitBtn.disabled = true;
-    submitBtn.textContent = t("uploading");
-
-    let mediaPayload = {};
-    if (file) {
-      const mediaUrl = await uploadFileToStorage(file, "news");
-      mediaPayload = {
-        media_url: mediaUrl,
-        media_type: file.type.startsWith("video/") ? "video" : "image"
-      };
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Yuklanmoqda...";
     }
 
-    if (editId) {
-      const { error } = await db
-        .from("news")
-        .update({
-          category,
-          region: locationStr,
-          title_uz: titleUz,
-          title_ru: titleRu,
-          content_uz: contentUz,
-          content_ru: contentRu,
-          ...mediaPayload
-        })
-        .eq("id", editId);
+    if (!titleRu && typeof translateTextApi === "function") {
+      const latTitle = typeof hasCyrillic === "function" && hasCyrillic(titleUz) ? cyrillicToLatin(titleUz) : titleUz;
+      titleRu = await translateTextApi(latTitle, "uz", "ru");
+    }
+    if (!contentRu && typeof translateTextApi === "function") {
+      const latBody = typeof hasCyrillic === "function" && hasCyrillic(contentUz) ? cyrillicToLatin(contentUz) : contentUz;
+      contentRu = await translateTextApi(latBody, "uz", "ru");
+    }
 
-      if (error) throw new Error(error.message);
+    let imageUrl =
+      existingItem && existingItem.media_type !== "video"
+        ? existingItem.media_url || ""
+        : "";
+    let videoUrl =
+      existingItem?.video_url ||
+      (existingItem?.media_type === "video" ? existingItem.media_url || "" : "");
+
+    if (imgFile) {
+      imageUrl = await uploadFileToStorage(imgFile, "news_images");
+    }
+    if (vidFile) {
+      videoUrl = await uploadFileToStorage(vidFile, "news_videos");
+    }
+
+    const finalMediaUrl = imageUrl || videoUrl || "";
+    const finalMediaType = imageUrl ? "image" : videoUrl ? "video" : "none";
+
+    const payload = {
+      category,
+      region,
+      title_uz: titleUz,
+      content_uz: contentUz,
+      title_ru: titleRu,
+      content_ru: contentRu,
+      media_url: finalMediaUrl,
+      video_url: videoUrl,
+      media_type: finalMediaType,
+      status: "approved",
+      is_approved: true
+    };
+
+    if (!existingId) {
+      payload.author_id = currentUser?.id || ADMIN_TELEGRAM_ID;
+      payload.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
+    }
+
+    let dbError = null;
+    if (existingId) {
+      const { error } = await db.from("news").update(payload).eq("id", existingId);
+      dbError = error;
     } else {
-      const { error } = await db.from("news").insert({
-        category,
-        region: locationStr,
-        title_uz: titleUz,
-        title_ru: titleRu,
-        content_uz: contentUz,
-        content_ru: contentRu,
-        ...mediaPayload,
-        author_id: ADMIN_TELEGRAM_ID,
-        status: "approved",
-        is_approved: true
-      });
-
-      if (error) throw new Error(error.message);
+      const { error } = await db.from("news").insert(payload);
+      dbError = error;
     }
 
-    cancelEditNews();
-    await loadAdminDashboard();
-    await loadNews();
-    await refreshUnreadBadge();
+    if (dbError) throw new Error(dbError.message);
+
+    // Formani va preview larni to'liq tozalash
+    resetAdminNewsForm();
+
+    await loadAdminStats();
+    await loadAdminNewsList();
+    if (typeof loadNews === "function") await loadNews();
+    if (typeof refreshUnreadBadge === "function") await refreshUnreadBadge();
+
+    alert(existingId ? "Yangilik yangilandi va forma tozalandi!" : "Yangilik joylandi va forma tozalandi!");
   } catch (err) {
-    alert(err.message);
+    alert("Xato: " + err.message);
   } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = editId ? "O'zgarishlarni saqlash" : "Tasdiqlash va chiqarish";
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Tasdiqlash va chiqarish";
+    }
   }
 }
 
 async function loadAdminNewsList() {
-  const box = document.getElementById("adm-news-list");
-  if (!box) return;
+  const listEl = document.getElementById("adm-news-list");
+  if (!listEl) return;
 
-  const { data } = await db
+  const { data, error } = await db
     .from("news")
     .select("*")
     .neq("category", "local")
     .order("created_at", { ascending: false })
     .limit(30);
 
-  (data || []).forEach((n) => (loadedNewsMap[n.id] = n));
+  if (error) {
+    listEl.innerHTML = `<div class="loader">${error.message}</div>`;
+    return;
+  }
 
-  box.innerHTML = (data || [])
-    .map(
-      (n) => `
-      <div class="admin-item-card">
-        <div class="admin-item-top">
-          <span>${getDisplayTextByLang(n, "title")}</span>
-          <span class="tag-badge">${formatLocationDisplay(n.region)}</span>
-        </div>
-        <div class="admin-actions">
-          <button type="button" class="edit-btn" onclick="startEditNews('${n.id}')">Tahrirlash</button>
-          <button type="button" class="del-btn" onclick="adminDeleteNews('${n.id}')">O'chirish</button>
-        </div>
-      </div>`
-    )
+  window._admNewsMap = {};
+  (data || []).forEach((item) => {
+    window._admNewsMap[item.id] = item;
+  });
+
+  if (!data || !data.length) {
+    listEl.innerHTML = `<div class="loader">Yangiliklar yo'q</div>`;
+    return;
+  }
+
+  listEl.innerHTML = data
+    .map((item) => {
+      const title = typeof getDisplayTextByLang === "function" ? getDisplayTextByLang(item, "title") : item.title_uz;
+      const hasImg = Boolean(item.media_type !== "video" && item.media_url);
+      const hasVid = Boolean(item.video_url || item.media_type === "video");
+      return `
+        <div class="admin-item-card">
+          <div class="admin-item-top">
+            <span>${title}</span>
+            <span class="status-pill status-approved">${item.category}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+            ${formatLocationDisplay(item.region)} • ${formatExactDateTime(item.created_at)}
+            ${hasImg ? " • 🖼 Rasm bor" : ""}${hasVid ? " • 🎬 Video bor" : ""}
+          </div>
+          <div class="admin-actions">
+            <button type="button" class="btn-edit" onclick="startEditAdminNews('${item.id}')">Tahrirlash</button>
+            <button type="button" class="btn-del" onclick="deleteAdminNews('${item.id}')">O'chirish</button>
+          </div>
+        </div>`;
+    })
     .join("");
 }
 
-async function loadAdminReportsList() {
-  const box = document.getElementById("adm-reports-list");
-  if (!box) return;
+function startEditAdminNews(id) {
+  const item = window._admNewsMap?.[id];
+  if (!item) return;
 
-  const { data: reports } = await db
+  editingNewsId = id;
+  document.getElementById("adm-edit-news-id").value = id;
+  document.getElementById("adm-news-form-title").textContent = "Yangilikni tahrirlash";
+  document.getElementById("adm-news-cat").value = item.category || "uzbekistan";
+  document.getElementById("adm-news-title-uz").value = item.title_uz || "";
+  document.getElementById("adm-news-content-uz").value = item.content_uz || "";
+  document.getElementById("adm-news-title-ru").value = item.title_ru || "";
+  document.getElementById("adm-news-content-ru").value = item.content_ru || "";
+
+  const imgPrev = document.getElementById("adm-news-img-preview");
+  if (imgPrev) {
+    if (item.media_type !== "video" && item.media_url) {
+      imgPrev.style.display = "block";
+      imgPrev.innerHTML = `<img src="${item.media_url}" alt="Rasm" />`;
+    } else {
+      imgPrev.style.display = "none";
+      imgPrev.innerHTML = "";
+    }
+  }
+
+  const vidPrev = document.getElementById("adm-news-video-preview");
+  const vidUrl = item.video_url || (item.media_type === "video" ? item.media_url : "");
+  if (vidPrev) {
+    if (vidUrl) {
+      vidPrev.style.display = "block";
+      vidPrev.innerHTML = `<video src="${vidUrl}" controls playsinline></video>`;
+    } else {
+      vidPrev.style.display = "none";
+      vidPrev.innerHTML = "";
+    }
+  }
+
+  document.getElementById("adm-news-form")?.scrollIntoView({ behavior: "smooth" });
+}
+
+async function deleteAdminNews(id) {
+  if (!confirm("Bu yangilikni o'chirishni tasdiqlaysizmi?")) return;
+  const { error } = await db.from("news").delete().eq("id", id);
+  if (error) {
+    alert("O'chirishda xato: " + error.message);
+    return;
+  }
+  if (editingNewsId === id) resetAdminNewsForm();
+  await loadAdminStats();
+  await loadAdminNewsList();
+  if (typeof loadNews === "function") await loadNews();
+}
+
+async function loadAdminReportsList() {
+  const listEl = document.getElementById("adm-reports-list");
+  if (!listEl) return;
+
+  const { data, error } = await db
     .from("news")
     .select("*")
     .eq("category", "local")
     .order("created_at", { ascending: false })
-    .limit(40);
+    .limit(30);
 
-  const list = reports || [];
-  list.forEach((r) => (loadedReelsMap[r.id] = r));
-
-  const authorIds = [...new Set(list.map((r) => r.author_id).filter(Boolean))];
-  let profileMap = {};
-
-  if (authorIds.length) {
-    const { data: profs } = await db.from("profiles").select("*").in("user_id", authorIds);
-    (profs || []).forEach((p) => (profileMap[p.user_id] = p));
-  }
-
-  if (!list.length) {
-    box.innerHTML = `<div class="loader">Hozircha reportajlar yo'q</div>`;
+  if (error) {
+    listEl.innerHTML = `<div class="loader">${error.message}</div>`;
     return;
   }
 
-  box.innerHTML = list
+  if (!data || !data.length) {
+    listEl.innerHTML = `<div class="loader">Reportajlar yo'q</div>`;
+    return;
+  }
+
+  listEl.innerHTML = data
     .map((r) => {
-      const prof = profileMap[r.author_id];
-      const authorInfo = prof
-        ? `${prof.full_name} (${prof.age} yosh, ${formatLocationDisplay(prof.region)})`
-        : `ID: ${r.author_id || "Noma'lum"}`;
-
-      const isApproved = r.status === "approved" || r.is_approved;
-      const stLabel = isApproved ? "Tasdiqlangan" : "Kutilmoqda";
-      const stClass = isApproved ? "status-approved" : "status-pending";
-
+      const isApp = r.status === "approved" || r.is_approved;
+      const vidUrl = r.video_url || r.media_url || "";
       return `
         <div class="admin-item-card">
           <div class="admin-item-top">
-            <span>${getDisplayTextByLang(r, "title")}</span>
-            <span class="status-pill ${stClass}">${stLabel}</span>
+            <span>${r.title_uz || "Reportaj"}</span>
+            <span class="status-pill ${isApp ? "status-approved" : "status-pending"}">${isApp ? "Tasdiqlangan" : "Kutilmoqda"}</span>
           </div>
-          <div style="font-size:12px;color:var(--text-secondary);"><b>Muallif:</b> ${authorInfo}</div>
-          <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(r.region)} • ${new Date(r.created_at).toLocaleDateString()}</div>
-          ${r.media_url ? `<video src="${r.media_url}" controls style="width:100%;max-height:180px;border-radius:10px;"></video>` : ""}
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">${formatLocationDisplay(r.region)} • ${formatExactDateTime(r.created_at)}</div>
+          ${vidUrl ? `<video src="${vidUrl}" controls playsinline preload="metadata" style="width:100%;max-height:200px;border-radius:8px;margin-bottom:8px;"></video>` : ""}
           <div class="admin-actions">
-            ${!isApproved ? `<button type="button" class="ok-btn" onclick="approveReport('${r.id}')">Tasdiqlash</button>` : ""}
-            <button type="button" class="edit-btn" onclick="startEditNews('${r.id}')">Tahrirlash</button>
-            <button type="button" class="del-btn" onclick="adminDeleteNews('${r.id}')">O'chirish</button>
+            ${!isApp ? `<button type="button" class="btn-approve" onclick="approveReport('${r.id}')">Tasdiqlash</button>` : ""}
+            <button type="button" class="btn-del" onclick="deleteAdminNews('${r.id}')">O'chirish</button>
           </div>
         </div>`;
     })
@@ -250,52 +321,53 @@ async function loadAdminReportsList() {
 }
 
 async function approveReport(id) {
-  if (!isAdminUser) return;
-  const { error } = await db.from("news").update({ status: "approved", is_approved: true }).eq("id", id);
-  if (error) return alert(error.message);
-  await loadAdminDashboard();
-  await loadReels();
-  await refreshUnreadBadge();
-}
-
-async function adminDeleteNews(id) {
-  if (!isAdminUser) return;
-  if (!confirm("Rostdan ham o'chirmoqchimisiz?")) return;
-  const { error } = await db.from("news").delete().eq("id", id);
-  if (error) return alert(error.message);
-  await loadAdminDashboard();
-  await loadNews();
-  await loadReels();
+  const { error } = await db
+    .from("news")
+    .update({ status: "approved", is_approved: true })
+    .eq("id", id);
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  await loadAdminStats();
+  await loadAdminReportsList();
+  if (typeof loadReels === "function") await loadReels();
+  if (typeof loadNews === "function") await loadNews();
 }
 
 async function saveTopSlide(e) {
   e.preventDefault();
-  if (!isAdminUser) return;
-
   const btn = e.target.querySelector("button[type='submit']");
-  const slot = Number(document.getElementById("adm-slide-slot").value);
-  const file = document.getElementById("adm-slide-img-file").files?.[0];
-  const link = document.getElementById("adm-slide-link").value.trim();
-  const days = Number(document.getElementById("adm-slide-days").value);
+  const slotNumber = Number(document.getElementById("adm-slide-slot")?.value || 1);
+  const file = document.getElementById("adm-slide-img-file")?.files?.[0];
+  const linkUrl = (document.getElementById("adm-slide-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-slide-days")?.value || 7);
+
   if (!file) return;
 
   try {
     btn.disabled = true;
-    btn.textContent = t("uploading");
-    const imgUrl = await uploadFileToStorage(file, "slides");
+    btn.textContent = "Yuklanmoqda...";
+    const imageUrl = await uploadFileToStorage(file, "slides");
     const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
 
-    const { error } = await db.from("top_slides").upsert({
-      slot_number: slot,
-      image_url: imgUrl,
-      link_url: link,
-      expires_at: expiresAt
-    });
+    const { error } = await db
+      .from("top_slides")
+      .upsert(
+        { slot_number: slotNumber, image_url: imageUrl, link_url: linkUrl, expires_at: expiresAt },
+        { onConflict: "slot_number" }
+      );
     if (error) throw new Error(error.message);
 
     e.target.reset();
-    await loadTopSlides();
-    await loadAdminSlidesAndAds();
+    const prev = document.getElementById("adm-slide-img-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminSlidesList();
+    if (typeof loadTopSlides === "function") await loadTopSlides();
+    alert("Slayd saqlandi!");
   } catch (err) {
     alert(err.message);
   } finally {
@@ -304,35 +376,58 @@ async function saveTopSlide(e) {
   }
 }
 
+async function loadAdminSlidesList() {
+  const listEl = document.getElementById("adm-slides-list");
+  if (!listEl) return;
+  const { data } = await db.from("top_slides").select("*").order("slot_number", { ascending: true });
+  listEl.innerHTML = (data || [])
+    .map(
+      (s) => `
+      <div class="admin-item-card">
+        <div class="admin-item-top">
+          <span>${s.slot_number}-slayd</span>
+          <span style="font-size:12px;color:var(--text-muted);">Klik: ${Number(s.clicks_count || 0)}</span>
+        </div>
+        <div style="font-size:12px;color:var(--text-muted);">Muddati: ${formatExactDateTime(s.expires_at)}</div>
+      </div>`
+    )
+    .join("");
+}
+
 async function saveFeedAd(e) {
   e.preventDefault();
-  if (!isAdminUser) return;
-
   const btn = e.target.querySelector("button[type='submit']");
-  const title = document.getElementById("adm-ad-title").value.trim();
-  const desc = document.getElementById("adm-ad-desc").value.trim();
-  const file = document.getElementById("adm-ad-img-file").files?.[0];
-  const link = document.getElementById("adm-ad-link").value.trim();
-  const days = Number(document.getElementById("adm-ad-days").value);
+  const title = (document.getElementById("adm-ad-title")?.value || "").trim();
+  const description = (document.getElementById("adm-ad-desc")?.value || "").trim();
+  const file = document.getElementById("adm-ad-img-file")?.files?.[0];
+  const linkUrl = (document.getElementById("adm-ad-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-ad-days")?.value || 7);
 
   try {
     btn.disabled = true;
-    btn.textContent = t("uploading");
-    let imgUrl = "";
-    if (file) imgUrl = await uploadFileToStorage(file, "ads");
+    btn.textContent = "Yuklanmoqda...";
+    const imageUrl = file ? await uploadFileToStorage(file, "feed_ads") : "";
     const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
 
     const { error } = await db.from("feed_ads").insert({
       title,
-      description: desc,
-      image_url: imgUrl,
-      link_url: link,
+      description,
+      image_url: imageUrl,
+      link_url: linkUrl,
+      is_active: true,
       expires_at: expiresAt
     });
     if (error) throw new Error(error.message);
 
     e.target.reset();
-    await loadAdminSlidesAndAds();
+    const prev = document.getElementById("adm-ad-img-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminFeedAdsList();
+    if (typeof loadNews === "function") await loadNews();
+    alert("Lenta reklama qo'shildi!");
   } catch (err) {
     alert(err.message);
   } finally {
@@ -341,69 +436,74 @@ async function saveFeedAd(e) {
   }
 }
 
-async function loadAdminSlidesAndAds() {
-  const { data: slides } = await db.from("top_slides").select("*").order("slot_number");
-  document.getElementById("adm-slides-list").innerHTML = (slides || [])
+async function loadAdminFeedAdsList() {
+  const listEl = document.getElementById("adm-feedads-list");
+  if (!listEl) return;
+  const { data } = await db.from("feed_ads").select("*").order("created_at", { ascending: false }).limit(20);
+  listEl.innerHTML = (data || [])
     .map(
-      (s) => `
+      (ad) => `
       <div class="admin-item-card">
         <div class="admin-item-top">
-          <span>Slayd #${s.slot_number} (${new Date(s.expires_at).toLocaleDateString()})</span>
-          <button type="button" class="del-btn" onclick="deleteAdminRow('top_slides', 'slot_number', ${s.slot_number})">O'chirish</button>
+          <span>${ad.title}</span>
+          <button type="button" class="btn-del" onclick="deleteFeedAd('${ad.id}')">O'chirish</button>
         </div>
-      </div>`
-    )
-    .join("");
-
-  const { data: ads } = await db.from("feed_ads").select("*").order("created_at", { ascending: false });
-  document.getElementById("adm-feedads-list").innerHTML = (ads || [])
-    .map(
-      (a) => `
-      <div class="admin-item-card">
-        <div class="admin-item-top">
-          <span>${a.title}</span>
-          <button type="button" class="del-btn" onclick="deleteAdminRow('feed_ads', 'id', '${a.id}')">O'chirish</button>
-        </div>
+        <div style="font-size:12px;color:var(--text-muted);">Muddati: ${formatExactDateTime(ad.expires_at)}</div>
       </div>`
     )
     .join("");
 }
 
+async function deleteFeedAd(id) {
+  await db.from("feed_ads").delete().eq("id", id);
+  await loadAdminFeedAdsList();
+  if (typeof loadNews === "function") await loadNews();
+}
+
 async function saveNewObject(e) {
   e.preventDefault();
-  if (!isAdminUser) return;
-
   const btn = e.target.querySelector("button[type='submit']");
-  const locationStr = getSelectedLocationString("adm-obj-region", "adm-obj-district");
-  const title = document.getElementById("adm-obj-title").value.trim();
-  const desc = document.getElementById("adm-obj-desc").value.trim();
-  const file = document.getElementById("adm-obj-media-file").files?.[0];
-  const link = document.getElementById("adm-obj-link").value.trim();
-  const days = Number(document.getElementById("adm-obj-days").value);
+  const region =
+    typeof getSelectedLocationString === "function"
+      ? getSelectedLocationString("adm-obj-region", "adm-obj-district")
+      : document.getElementById("adm-obj-region")?.value || "O'zbekiston (Respublika)";
+  const title = (document.getElementById("adm-obj-title")?.value || "").trim();
+  const description = (document.getElementById("adm-obj-desc")?.value || "").trim();
+  const file = document.getElementById("adm-obj-media-file")?.files?.[0];
+  const addressOrLink = (document.getElementById("adm-obj-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-obj-days")?.value || 30);
+
   if (!file) return;
 
   try {
     btn.disabled = true;
-    btn.textContent = t("uploading");
-    const mediaUrl = await uploadFileToStorage(file, "objects");
+    btn.textContent = "Yuklanmoqda...";
     const mediaType = file.type.startsWith("video/") ? "video" : "image";
+    const mediaUrl = await uploadFileToStorage(file, "objects");
     const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
 
     const { error } = await db.from("new_objects").insert({
-      region: locationStr,
+      region,
       title,
-      description: desc,
-      media_type: mediaType,
+      description,
       media_url: mediaUrl,
-      address_or_link: link,
+      media_type: mediaType,
+      address_or_link: addressOrLink,
       is_paid_active: true,
       expires_at: expiresAt
     });
     if (error) throw new Error(error.message);
 
     e.target.reset();
-    initRegionSelectors();
-    await loadAdminDashboard();
+    const prev = document.getElementById("adm-obj-media-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminStats();
+    await loadAdminObjectsList();
+    if (typeof loadNewObjects === "function") await loadNewObjects();
+    alert("Obyekt joylandi!");
   } catch (err) {
     alert(err.message);
   } finally {
@@ -413,18 +513,28 @@ async function saveNewObject(e) {
 }
 
 async function loadAdminObjectsList() {
-  const { data: objs } = await db.from("new_objects").select("*").order("created_at", { ascending: false });
-  document.getElementById("adm-objects-list").innerHTML = (objs || [])
+  const listEl = document.getElementById("adm-objects-list");
+  if (!listEl) return;
+  const { data } = await db.from("new_objects").select("*").order("created_at", { ascending: false }).limit(20);
+  listEl.innerHTML = (data || [])
     .map(
       (o) => `
       <div class="admin-item-card">
         <div class="admin-item-top">
-          <span>[${formatLocationDisplay(o.region)}] ${o.title}</span>
-          <button type="button" class="del-btn" onclick="deleteAdminRow('new_objects', 'id', '${o.id}')">O'chirish</button>
+          <span>${o.title}</span>
+          <button type="button" class="btn-del" onclick="deleteNewObject('${o.id}')">O'chirish</button>
         </div>
+        <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(o.region)} • ${formatExactDateTime(o.created_at)}</div>
       </div>`
     )
     .join("");
+}
+
+async function deleteNewObject(id) {
+  await db.from("new_objects").delete().eq("id", id);
+  await loadAdminStats();
+  await loadAdminObjectsList();
+  if (typeof loadNewObjects === "function") await loadNewObjects();
 }
 
 async function loadAdminContactsForm() {
@@ -438,28 +548,19 @@ async function loadAdminContactsForm() {
 
 async function saveContacts(e) {
   e.preventDefault();
-  if (!isAdminUser) return;
-
   const payload = {
     id: 1,
-    telegram: document.getElementById("adm-c-tg").value.trim(),
-    phone: document.getElementById("adm-c-phone").value.trim(),
-    email: document.getElementById("adm-c-email").value.trim(),
-    note: document.getElementById("adm-c-note").value.trim(),
-    updated_at: new Date().toISOString()
+    telegram: (document.getElementById("adm-c-tg")?.value || "").trim(),
+    phone: (document.getElementById("adm-c-phone")?.value || "").trim(),
+    email: (document.getElementById("adm-c-email")?.value || "").trim(),
+    note: (document.getElementById("adm-c-note")?.value || "").trim()
   };
 
   const { error } = await db.from("app_contacts").upsert(payload, { onConflict: "id" });
-  if (error) return alert(error.message);
-  await loadContactsBox();
-  alert("Aloqa kontaktlari saqlandi!");
-}
-
-async function deleteAdminRow(tableName, column, value) {
-  if (!isAdminUser) return;
-  if (!confirm("Rostdan ham o'chirmoqchimisiz?")) return;
-  const { error } = await db.from(tableName).delete().eq(column, value);
-  if (error) return alert(error.message);
-  await loadAdminDashboard();
-  await loadTopSlides();
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  if (typeof loadContactsBox === "function") await loadContactsBox();
+  alert("Kontaktlar saqlandi!");
 }
