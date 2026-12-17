@@ -999,6 +999,9 @@ function setLanguage(lang) {
   loadNewObjects();
   renderProfileSection();
   loadContactsBox();
+  if (isAdminUser && typeof loadAdminDashboard === "function") {
+    loadAdminDashboard();
+  }
 }
 
 function convertAdminDomScript(lang) {
@@ -1841,4 +1844,12 @@ async function submitUserReport(e) {
       prevBox.innerHTML = "";
     }
     initRegionSelectors();
-    alert("Reportaj y
+    alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada kórinadi.");
+    openPage("profile", document.querySelector('.nav-btn[data-page="profile"]'));
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    submitBtn.disabled = false;
+    submitBtn.textContent = t("btn_submit_rep");
+  }
+}
