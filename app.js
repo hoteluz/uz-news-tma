@@ -553,7 +553,6 @@ async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
     return RU_TRANSLATION_CACHE[cacheKey];
   }
 
-  // Uzun matnlarni bo'laklarga bo'lib tarjima qilish
   const chunks = [];
   const maxLen = 420;
   let rest = clean;
@@ -649,7 +648,7 @@ async function hydrateRussianTranslationsForItems(items = []) {
   );
 }
 
-// AI qayta yozish va tarjima funksiyasi (Admin paneldagi "AI orqali tayyorlash" tugmasi uchun)
+// AI qayta yozish va tarjima funksiyasi
 function paraphraseUzbekText(text = "") {
   const replacements = [
     [/\bta'kidladi\b/gi, "ma'lum qildi"],
@@ -1418,25 +1417,24 @@ async function toggleReaction(itemId, key, btnEl) {
   await db.from("news").update({ reactions: rx }).eq("id", itemId);
 }
 
-// Rasm va/yoki videoni birgalikda chiroyli chiqaruvchi yordamchi
+// Rasm va/yoki videoni video_url bilan birgalikda chiqaruvchi yordamchi
 function renderCardMediaBlock(item, title) {
   const parts = [];
-  if (item.media_url) {
-    if (item.media_type === "video") {
-      parts.push(
-        `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata" ondblclick="openFullscreenMedia('${item.media_url}', 'video')"></video>`
-      );
-    } else {
-      parts.push(
-        `<img class="news-media" src="${item.media_url}" alt="${title}" loading="lazy" onclick="openFullscreenMedia('${item.media_url}', 'image')" style="cursor:zoom-in;" />`
-      );
-    }
-  }
-  if (item.video_url && item.video_url !== item.media_url) {
+  const mainVideo = item.video_url || (item.media_type === "video" ? item.media_url : "");
+  const mainImage = item.media_type !== "video" && item.media_url ? item.media_url : "";
+
+  if (mainImage) {
     parts.push(
-      `<video class="news-media" src="${item.video_url}" controls playsinline preload="metadata" style="margin-top:8px;"></video>`
+      `<img class="news-media" src="${mainImage}" alt="${title}" loading="lazy" onclick="openFullscreenMedia('${mainImage}', 'image')" style="cursor:zoom-in;" />`
     );
   }
+
+  if (mainVideo) {
+    parts.push(
+      `<video class="news-media" src="${mainVideo}" controls playsinline preload="metadata" ondblclick="openFullscreenMedia('${mainVideo}', 'video')" style="${mainImage ? "margin-top:8px;" : ""}"></video>`
+    );
+  }
+
   return parts.join("");
 }
 
@@ -1722,6 +1720,7 @@ async function submitUserReport(e) {
       title_uz: title,
       content_uz: content,
       media_url: mediaUrl,
+      video_url: mediaUrl,
       media_type: "video",
       author_id: currentUser.id,
       status: "pending",
