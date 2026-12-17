@@ -24,6 +24,21 @@ let slideAutoTimer = null;
 let loadedNewsMap = {};
 let loadedReelsMap = {};
 
+// Ruscha tarjima keshini xotira va localStorage da saqlash
+const RU_TRANSLATION_CACHE = (() => {
+  try {
+    return JSON.parse(localStorage.getItem("kun24_ru_cache") || "{}");
+  } catch (_) {
+    return {};
+  }
+})();
+
+function saveRuCache() {
+  try {
+    localStorage.setItem("kun24_ru_cache", JSON.stringify(RU_TRANSLATION_CACHE));
+  } catch (_) {}
+}
+
 const REACTION_KEYS = [
   { key: "smile", emoji: "😄" },
   { key: "like", emoji: "👍" },
@@ -520,14 +535,75 @@ function cyrillicToLatin(str = "") {
   return str.split("").map((ch) => CYR_TO_LAT[ch] ?? ch).join("");
 }
 
+function hasCyrillic(str = "") {
+  return /[а-яёўқғҳА-ЯЁЎҚҒҲ]/.test(str || "");
+}
+
+function hasRussianSpecificLetters(str = "") {
+  return /[ыэюяёцщъьЫЭЮЯЁЦЩЪЬ]/.test(str || "");
+}
+
+// Tashqi tarjima API orqali matnni tarjima qilish (uz -> ru yoki boshqa til -> uz/ru)
+async function translateTextApi(text, sourceLang = "uz", targetLang = "ru") {
+  const clean = (text || "").trim();
+  if (!clean) return "";
+
+  const cacheKey = `${sourceLang}->${targetLang}:${clean}`;
+  if (RU_TRANSLATION_CACHE[cacheKey]) {
+    return RU_TRANSLATION_CACHE[cacheKey];
+  }
+
+  // Uzun matnlarni bo'laklarga bo'lib tarjima qilish
+  const chunks = [];
+  const maxLen = 420;
+  let rest = clean;
+  while (rest.length > maxLen) {
+    let splitAt = rest.lastIndexOf(". ", maxLen);
+    if (splitAt < 80) splitAt = rest.lastIndexOf(" ", maxLen);
+    if (splitAt < 1) splitAt = maxLen;
+    chunks.push(rest.slice(0, splitAt + 1).trim());
+    rest = rest.slice(splitAt + 1).trim();
+  }
+  if (rest) chunks.push(rest);
+
+  const translatedParts = [];
+  for (const part of chunks) {
+    if (!part) continue;
+    try {
+      const url = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(part)}&langpair=${sourceLang}|${targetLang}`;
+      const resp = await fetch(url);
+      const data = await resp.json();
+      const tr = data?.responseData?.translatedText;
+      if (tr && !tr.toUpperCase().includes("MYMEMORY WARNING")) {
+        translatedParts.push(tr);
+      } else {
+        translatedParts.push(part);
+      }
+    } catch (_) {
+      translatedParts.push(part);
+    }
+  }
+
+  const finalStr = translatedParts.join(" ").trim() || clean;
+  RU_TRANSLATION_CACHE[cacheKey] = finalStr;
+  saveRuCache();
+  return finalStr;
+}
+
 // Bitta matn (lotin yoki kirillda kiritilsa ham) 3 tilda (O'ZB, ЎЗБ, РУС) qaytariladi
 function resolveThreeLangText(sourceText = "", explicitRuText = "") {
   const cleanSrc = (sourceText || "").trim();
-  const hasCyr = /[а-яёўқғҳА-ЯЁЎҚҒҲ]/.test(cleanSrc);
+  const cleanRu = (explicitRuText || "").trim();
+  const isCyr = hasCyrillic(cleanSrc);
 
-  const uzLat = hasCyr ? cyrillicToLatin(cleanSrc) : cleanSrc;
-  const uzCyr = hasCyr ? cleanSrc : latinToCyrillic(cleanSrc);
-  const ru = (explicitRuText || "").trim() || uzCyr;
+  const uzLat = isCyr ? cyrillicToLatin(cleanSrc) : cleanSrc;
+  const uzCyr = isCyr ? cleanSrc : latinToCyrillic(cleanSrc);
+
+  let ru = cleanRu;
+  if (!ru) {
+    const cacheKey = `uz->ru:${uzLat}`;
+    ru = RU_TRANSLATION_CACHE[cacheKey] || uzCyr;
+  }
 
   return { uz_lat: uzLat, uz_cyr: uzCyr, ru };
 }
@@ -541,6 +617,201 @@ function getDisplayTextByLang(item, fieldPrefix) {
   return pack.uz_lat;
 }
 
+// Yangiliklarda `РУС` tanlanganda `title_ru` / `content_ru` bo'sh bo'lsa avtomatik tarjima qilib ko'rsatish
+async function hydrateRussianTranslationsForItems(items = []) {
+  if (currentLang !== "ru" || !Array.isArray(items) || !items.length) return;
+
+  const targets = items.slice(0, 15);
+  await Promise.all(
+    targets.map(async (item) => {
+      const uzTitle = (item.title_uz || "").trim();
+      const uzContent = (item.content_uz || "").trim();
+      const curRuTitle = (item.title_ru || "").trim();
+      const curRuContent = (item.content_ru || "").trim();
+
+      const uzLatTitle = hasCyrillic(uzTitle) ? cyrillicToLatin(uzTitle) : uzTitle;
+      const uzLatContent = hasCyrillic(uzContent) ? cyrillicToLatin(uzContent) : uzContent;
+
+      if (!curRuTitle && uzLatTitle && !hasRussianSpecificLetters(curRuTitle)) {
+        const trTitle = await translateTextApi(uzLatTitle, "uz", "ru");
+        if (trTitle && trTitle !== uzLatTitle) {
+          item.title_ru = trTitle;
+        }
+      }
+
+      if (!curRuContent && uzLatContent && !hasRussianSpecificLetters(curRuContent)) {
+        const trContent = await translateTextApi(uzLatContent, "uz", "ru");
+        if (trContent && trContent !== uzLatContent) {
+          item.content_ru = trContent;
+        }
+      }
+    })
+  );
+}
+
+// AI qayta yozish va tarjima funksiyasi (Admin paneldagi "AI orqali tayyorlash" tugmasi uchun)
+function paraphraseUzbekText(text = "") {
+  const replacements = [
+    [/\bta'kidladi\b/gi, "ma'lum qildi"],
+    [/\bma'lum qildi\b/gi, "xabar berdi"],
+    [/\bxabar berdi\b/gi, "bildirdi"],
+    [/\bqayd etdi\b/gi, "alohida ta'kidladi"],
+    [/\boshirdi\b/gi, "ko'paytirdi"],
+    [/\bkamaydi\b/gi, "qisqardi"],
+    [/\byangi\b/gi, "navbatdagi"],
+    [/\bkatta\b/gi, "yirik"],
+    [/\bmuhim\b/gi, "dolzarb"],
+    [/\bhozirgi kunda\b/gi, "ayni paytda"],
+    [/\bboshlandi\b/gi, "start oldi"],
+    [/\btashkil etildi\b/gi, "yo'lga qo'yildi"],
+    [/\bko'rsatdi\b/gi, "namoyish etdi"],
+    [/\bqaror qabul qilindi\b/gi, "tegishli qaror chiqarildi"],
+    [/\bvaqtinchalik\b/gi, "vaqtincha"],
+    [/\baholi\b/gi, "fuqarolar"]
+  ];
+
+  let out = text.trim();
+  for (const [pattern, rep] of replacements) {
+    out = out.replace(pattern, rep);
+  }
+  return out;
+}
+
+async function runAiRewrite() {
+  const rawEl = document.getElementById("ai-raw-input");
+  const titleUzEl = document.getElementById("adm-news-title-uz");
+  const contentUzEl = document.getElementById("adm-news-content-uz");
+  const titleRuEl = document.getElementById("adm-news-title-ru");
+  const contentRuEl = document.getElementById("adm-news-content-ru");
+
+  const rawText = (rawEl?.value || "").trim();
+  if (!rawText) {
+    alert("Avval AI maydoniga matn tashlang!");
+    return;
+  }
+
+  const aiBtn = document.querySelector(".ai-box button");
+  const oldLabel = aiBtn ? aiBtn.textContent : "";
+  if (aiBtn) {
+    aiBtn.disabled = true;
+    aiBtn.textContent = "AI tayyorlamoqda...";
+  }
+
+  try {
+    const isRuSource = hasRussianSpecificLetters(rawText);
+    const isLatinAscii = /^[a-zA-Z0-9\s.,!?;:'"()-]+$/.test(rawText) && !hasCyrillic(rawText);
+
+    let uzWorkingText = rawText;
+    if (isRuSource) {
+      uzWorkingText = await translateTextApi(rawText, "ru", "uz");
+    } else if (isLatinAscii && rawText.split(/\s+/).length > 3) {
+      const trEn = await translateTextApi(rawText, "en", "uz");
+      if (trEn && trEn !== rawText) uzWorkingText = trEn;
+    }
+
+    const rewrittenUz = paraphraseUzbekText(uzWorkingText);
+    const lines = rewrittenUz
+      .split(/\n+/)
+      .map((l) => l.trim())
+      .filter(Boolean);
+
+    let finalTitleUz = "";
+    let finalBodyUz = "";
+
+    if (lines.length >= 2) {
+      finalTitleUz = lines[0];
+      finalBodyUz = lines.slice(1).join("\n\n");
+    } else {
+      const sentences = rewrittenUz.match(/[^.!?]+[.!?]?/g) || [rewrittenUz];
+      finalTitleUz = (sentences[0] || rewrittenUz).replace(/[.!?]+$/, "").trim();
+      finalBodyUz = sentences.length > 1 ? sentences.slice(1).join(" ").trim() : rewrittenUz;
+    }
+
+    if (titleUzEl) titleUzEl.value = finalTitleUz;
+    if (contentUzEl) contentUzEl.value = finalBodyUz;
+
+    const latForRuTitle = hasCyrillic(finalTitleUz) ? cyrillicToLatin(finalTitleUz) : finalTitleUz;
+    const latForRuBody = hasCyrillic(finalBodyUz) ? cyrillicToLatin(finalBodyUz) : finalBodyUz;
+
+    const ruTitle = await translateTextApi(latForRuTitle, "uz", "ru");
+    const ruBody = await translateTextApi(latForRuBody, "uz", "ru");
+
+    if (titleRuEl) titleRuEl.value = ruTitle;
+    if (contentRuEl) contentRuEl.value = ruBody;
+
+    RU_TRANSLATION_CACHE[`uz->ru:${latForRuTitle}`] = ruTitle;
+    RU_TRANSLATION_CACHE[`uz->ru:${latForRuBody}`] = ruBody;
+    saveRuCache();
+
+    alert("Matn qayta ishlandi va 3 tilga tayyorlandi!");
+  } finally {
+    if (aiBtn) {
+      aiBtn.disabled = false;
+      aiBtn.textContent = oldLabel || "AI orqali tayyorlash";
+    }
+  }
+}
+
+// Sana va aniq vaqtni birga formatlash: "12:33 / 17.12.2026"
+function formatExactDateTime(dateInput) {
+  const d = new Date(dateInput || Date.now());
+  if (Number.isNaN(d.getTime())) return "";
+  const pad = (n) => String(n).padStart(2, "0");
+  const hh = pad(d.getHours());
+  const mm = pad(d.getMinutes());
+  const dd = pad(d.getDate());
+  const mo = pad(d.getMonth() + 1);
+  const yyyy = d.getFullYear();
+  return `${hh}:${mm} / ${dd}.${mo}.${yyyy}`;
+}
+
+// Rasm / video preview bog'lash
+function setupFilePreview(inputId, previewId, kind = "auto") {
+  const inp = document.getElementById(inputId);
+  const box = document.getElementById(previewId);
+  if (!inp || !box) return;
+
+  inp.addEventListener("change", () => {
+    const file = inp.files?.[0];
+    if (!file) {
+      box.style.display = "none";
+      box.innerHTML = "";
+      return;
+    }
+
+    const objUrl = URL.createObjectURL(file);
+    const isVid = kind === "video" || (kind === "auto" && file.type.startsWith("video/"));
+
+    box.style.display = "block";
+    if (isVid) {
+      box.innerHTML = `<video src="${objUrl}" controls playsinline></video>`;
+    } else {
+      box.innerHTML = `<img src="${objUrl}" alt="${file.name}" /><div style="font-size:11.5px;color:#475569;margin-top:4px;">${file.name}</div>`;
+    }
+  });
+}
+
+// To'liq ekran rasm/video ko'ruvchi
+function openFullscreenMedia(url, mediaType = "image") {
+  if (!url) return;
+  const viewer = document.getElementById("fullscreen-media-viewer");
+  const content = document.getElementById("fullscreen-media-content");
+  if (!viewer || !content) return;
+
+  content.innerHTML =
+    mediaType === "video"
+      ? `<video src="${url}" controls autoplay playsinline></video>`
+      : `<img src="${url}" alt="Fullscreen media" />`;
+  viewer.classList.add("open");
+}
+
+function closeFullscreenMedia() {
+  const viewer = document.getElementById("fullscreen-media-viewer");
+  const content = document.getElementById("fullscreen-media-content");
+  if (viewer) viewer.classList.remove("open");
+  if (content) content.innerHTML = "";
+}
+
 function t(key) {
   return I18N[currentLang]?.[key] || I18N.uz_lat[key] || key;
 }
@@ -548,6 +819,15 @@ function t(key) {
 document.addEventListener("DOMContentLoaded", async () => {
   initRegionSelectors();
   applyLanguageUI();
+
+  setupFilePreview("adm-news-img-file", "adm-news-img-preview", "image");
+  setupFilePreview("adm-news-video-file", "adm-news-video-preview", "video");
+  setupFilePreview("adm-slide-img-file", "adm-slide-img-preview", "image");
+  setupFilePreview("adm-ad-img-file", "adm-ad-img-preview", "image");
+  setupFilePreview("adm-obj-media-file", "adm-obj-media-preview", "auto");
+  setupFilePreview("rep-media-file", "rep-video-preview", "video");
+  setupFilePreview("prof-avatar-file", "prof-avatar-preview", "image");
+
   await initSessionAndProfile();
   loadLiveWidgets();
   await loadTopSlides();
@@ -765,7 +1045,7 @@ function renderProfileSection() {
   }
 
   const avatarHtml = userProfile.avatar_url
-    ? `<img class="avatar-img" src="${userProfile.avatar_url}" alt="${userProfile.full_name}" />`
+    ? `<img class="avatar-img" src="${userProfile.avatar_url}" alt="${userProfile.full_name}" onclick="openFullscreenMedia('${userProfile.avatar_url}', 'image')" style="cursor:pointer;" />`
     : `<div class="avatar-placeholder">${(userProfile.full_name || "U").slice(0, 1).toUpperCase()}</div>`;
 
   card.innerHTML = `
@@ -862,7 +1142,7 @@ async function loadProfileVideos() {
             <span>${getDisplayTextByLang(v, "title")}</span>
             <span class="status-pill ${stClass}">${stText}</span>
           </div>
-          <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(v.region)} • ${new Date(v.created_at).toLocaleDateString()}</div>
+          <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(v.region)} • ${formatExactDateTime(v.created_at)}</div>
         </div>`;
     })
     .join("");
@@ -1138,9 +1418,35 @@ async function toggleReaction(itemId, key, btnEl) {
   await db.from("news").update({ reactions: rx }).eq("id", itemId);
 }
 
+// Rasm va/yoki videoni birgalikda chiroyli chiqaruvchi yordamchi
+function renderCardMediaBlock(item, title) {
+  const parts = [];
+  if (item.media_url) {
+    if (item.media_type === "video") {
+      parts.push(
+        `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata" ondblclick="openFullscreenMedia('${item.media_url}', 'video')"></video>`
+      );
+    } else {
+      parts.push(
+        `<img class="news-media" src="${item.media_url}" alt="${title}" loading="lazy" onclick="openFullscreenMedia('${item.media_url}', 'image')" style="cursor:zoom-in;" />`
+      );
+    }
+  }
+  if (item.video_url && item.video_url !== item.media_url) {
+    parts.push(
+      `<video class="news-media" src="${item.video_url}" controls playsinline preload="metadata" style="margin-top:8px;"></video>`
+    );
+  }
+  return parts.join("");
+}
+
 async function openDetailModal(itemId, sourceType = "news") {
   const item = sourceType === "reel" ? loadedReelsMap[itemId] : loadedNewsMap[itemId];
   if (!item) return;
+
+  if (currentLang === "ru") {
+    await hydrateRussianTranslationsForItems([item]);
+  }
 
   markAsRead(itemId);
 
@@ -1153,19 +1459,15 @@ async function openDetailModal(itemId, sourceType = "news") {
 
   const title = getDisplayTextByLang(item, "title");
   const content = getDisplayTextByLang(item, "content");
-  const mediaHtml = item.media_url
-    ? item.media_type === "video"
-      ? `<video class="news-media" src="${item.media_url}" controls autoplay playsinline style="border-radius:12px;margin-bottom:12px;"></video>`
-      : `<img class="news-media" src="${item.media_url}" alt="${title}" style="border-radius:12px;margin-bottom:12px;" />`
-    : "";
+  const mediaHtml = renderCardMediaBlock(item, title);
 
   document.getElementById("modal-tag").textContent = formatLocationDisplay(item.region);
   document.getElementById("modal-body-content").innerHTML = `
     ${mediaHtml}
-    <h2 class="news-title" style="font-size:18px;margin-bottom:10px;">${title}</h2>
+    <h2 class="news-title" style="font-size:18px;margin-bottom:10px;margin-top:10px;">${title}</h2>
     <p class="news-text" style="white-space:pre-line;color:var(--text-primary);">${content}</p>
     <div class="news-footer-meta" style="margin-top:14px;">
-      <span>${new Date(item.created_at).toLocaleString()}</span>
+      <span>${formatExactDateTime(item.created_at)}</span>
       <span>👁 ${nextViews}</span>
     </div>`;
 
@@ -1182,12 +1484,7 @@ function renderShortNewsCard(item, sourceType = "news") {
   const fullText = getDisplayTextByLang(item, "content");
   const shortText = fullText.length > 135 ? fullText.slice(0, 135).trim() + "..." : fullText;
   const isUnread = !getReadSet().has(String(item.id));
-
-  const mediaHtml = item.media_url
-    ? item.media_type === "video"
-      ? `<video class="news-media" src="${item.media_url}" controls playsinline preload="metadata"></video>`
-      : `<img class="news-media" src="${item.media_url}" alt="${title}" loading="lazy" onclick="openDetailModal('${item.id}', '${sourceType}')" style="cursor:pointer;" />`
-    : "";
+  const mediaHtml = renderCardMediaBlock(item, title);
 
   return `
     <article class="news-card" id="card-${item.id}">
@@ -1202,7 +1499,7 @@ function renderShortNewsCard(item, sourceType = "news") {
         <button type="button" class="detail-link-btn" onclick="openDetailModal('${item.id}', '${sourceType}')">${t("details_btn")} →</button>
         ${buildReactionsHtml(item)}
         <div class="news-footer-meta">
-          <span>${new Date(item.created_at).toLocaleDateString()}</span>
+          <span>${formatExactDateTime(item.created_at)}</span>
           <span class="views-pill">👁 <span id="views-${item.id}">${Number(item.views_count || 0)}</span></span>
         </div>
       </div>
@@ -1239,7 +1536,6 @@ async function loadNews() {
 
   const newsList = (rawNews || []).filter((n) => {
     if (currentCategory === "sport") {
-      // Dunyo bo'yicha sport yangiliklari: hudud tanlanmagan bo'lsa barchasi, tanlangan bo'lsa shu hudud yoki xalqaro/dunyo sporti
       if (regIdVal === "ALL") return true;
       const isGlobalOrWorld =
         !n.region ||
@@ -1251,6 +1547,10 @@ async function loadNews() {
     }
     return matchesLocationFilter(n.region || "", regIdVal, distVal);
   });
+
+  if (currentLang === "ru") {
+    await hydrateRussianTranslationsForItems(newsList);
+  }
 
   loadedNewsMap = {};
   newsList.forEach((n) => (loadedNewsMap[n.id] = n));
@@ -1278,7 +1578,7 @@ async function loadNews() {
       html += `
         <div class="ad-card">
           <span class="ad-label">${t("ad_badge")}</span>
-          ${ad.image_url ? `<img class="news-media" src="${ad.image_url}" alt="${ad.title}" style="margin-bottom:10px;border-radius:12px;" />` : ""}
+          ${ad.image_url ? `<img class="news-media" src="${ad.image_url}" alt="${ad.title}" onclick="openFullscreenMedia('${ad.image_url}', 'image')" style="margin-bottom:10px;border-radius:12px;cursor:zoom-in;" />` : ""}
           <h4 class="news-title">${ad.title}</h4>
           <p class="news-text">${ad.description || ""}</p>
           ${ad.link_url ? `<a class="obj-link-btn" href="${ad.link_url}" target="_blank">${t("details_btn")}</a>` : ""}
@@ -1312,6 +1612,10 @@ async function loadReels() {
   }
 
   const filtered = (data || []).filter((n) => matchesLocationFilter(n.region || "", regIdVal, distVal));
+  if (currentLang === "ru") {
+    await hydrateRussianTranslationsForItems(filtered);
+  }
+
   loadedReelsMap = {};
   filtered.forEach((r) => (loadedReelsMap[r.id] = r));
 
@@ -1355,7 +1659,7 @@ async function loadNewObjects() {
       const mediaHtml = obj.media_url
         ? obj.media_type === "video"
           ? `<video class="news-media" src="${obj.media_url}" controls playsinline preload="metadata"></video>`
-          : `<img class="news-media" src="${obj.media_url}" alt="${obj.title}" loading="lazy" />`
+          : `<img class="news-media" src="${obj.media_url}" alt="${obj.title}" loading="lazy" onclick="openFullscreenMedia('${obj.media_url}', 'image')" style="cursor:zoom-in;" />`
         : "";
 
       const linkBtn = obj.address_or_link
@@ -1375,6 +1679,9 @@ async function loadNewObjects() {
             <h3 class="news-title">${obj.title}</h3>
             <p class="news-excerpt">${obj.description}</p>
             ${linkBtn}
+            <div class="news-footer-meta" style="margin-top:10px;">
+              <span>${formatExactDateTime(obj.created_at)}</span>
+            </div>
           </div>
         </article>`;
     })
@@ -1425,6 +1732,11 @@ async function submitUserReport(e) {
     if (error) throw new Error(error.message);
 
     e.target.reset();
+    const prevBox = document.getElementById("rep-video-preview");
+    if (prevBox) {
+      prevBox.style.display = "none";
+      prevBox.innerHTML = "";
+    }
     initRegionSelectors();
     alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada ko'rinadi.");
     openPage("profile", document.querySelector('.nav-btn[data-page="profile"]'));
