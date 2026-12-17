@@ -1001,6 +1001,47 @@ function setLanguage(lang) {
   loadContactsBox();
 }
 
+function convertAdminDomScript(lang) {
+  const adminPage = document.getElementById("page-admin");
+  if (!adminPage) return;
+
+  const walker = document.createTreeWalker(adminPage, NodeFilter.SHOW_TEXT, {
+    acceptNode(node) {
+      const parentTag = node.parentElement?.tagName;
+      if (!parentTag) return NodeFilter.FILTER_REJECT;
+      if (["SCRIPT", "STYLE", "TEXTAREA", "INPUT", "OPTION"].includes(parentTag)) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      if (!node.nodeValue || !node.nodeValue.trim()) {
+        return NodeFilter.FILTER_REJECT;
+      }
+      return NodeFilter.FILTER_ACCEPT;
+    }
+  });
+
+  const textNodes = [];
+  let current = walker.nextNode();
+  while (current) {
+    textNodes.push(current);
+    current = walker.nextNode();
+  }
+
+  for (const node of textNodes) {
+    const val = node.nodeValue;
+    if (lang === "uz_cyr") {
+      if (!hasCyrillic(val)) {
+        node.nodeValue = latinToCyrillic(val);
+      }
+    } else if (lang === "uz_lat") {
+      if (hasCyrillic(val)) {
+        node.nodeValue = cyrillicToLatin(val);
+      } else {
+        node.nodeValue = toNewUzLatin(val);
+      }
+    }
+  }
+}
+
 function applyLanguageUI() {
   document.getElementById("btn-lang-uz-lat")?.classList.toggle("active", currentLang === "uz_lat");
   document.getElementById("btn-lang-uz-cyr")?.classList.toggle("active", currentLang === "uz_cyr");
@@ -1010,6 +1051,10 @@ function applyLanguageUI() {
     const key = el.getAttribute("data-i18n");
     if (key) el.textContent = t(key);
   });
+
+  if (currentLang === "uz_cyr" || currentLang === "uz_lat") {
+    convertAdminDomScript(currentLang);
+  }
 }
 
 async function loadLiveWidgets() {
@@ -1796,12 +1841,4 @@ async function submitUserReport(e) {
       prevBox.innerHTML = "";
     }
     initRegionSelectors();
-    alert("Reportaj yuborildi! Admin tasdiqlagandan keyin ilovada kórinadi.");
-    openPage("profile", document.querySelector('.nav-btn[data-page="profile"]'));
-  } catch (err) {
-    alert(err.message);
-  } finally {
-    submitBtn.disabled = false;
-    submitBtn.textContent = t("btn_submit_rep");
-  }
-}
+    alert("Reportaj y
