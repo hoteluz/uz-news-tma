@@ -87,10 +87,11 @@
           <button class="chip active" data-cat="ALL" type="button" onclick="selectCategory(this, 'ALL')" data-i18n="cat_all">Barchasi</button>
           <button class="chip" data-cat="uzbekistan" type="button" onclick="selectCategory(this, 'uzbekistan')" data-i18n="cat_uz">O'zbekiston yangiliklari</button>
           <button class="chip" data-cat="world" type="button" onclick="selectCategory(this, 'world')" data-i18n="cat_world">Dunyo yangiliklari</button>
+          <button class="chip" data-cat="sport" type="button" onclick="selectCategory(this, 'sport')" data-i18n="cat_sport">Sport yangiliklari</button>
           <button class="chip" data-cat="local" type="button" onclick="selectCategory(this, 'local')" data-i18n="cat_local">Xalq reportaj</button>
         </div>
 
-        <!-- YANGILIKLAR LENTASI (KATEGORIYA USTIGA BOSGANDA TAKRORLANUVCHI SARLAVHASIZ) -->
+        <!-- YANGILIKLAR LENTASI -->
         <div id="news-feed" class="stack"></div>
       </section>
 
@@ -186,7 +187,7 @@
 
         <div id="upload-auth-notice" class="notice-card" style="display:none;">
           <p data-i18n="need_profile_msg">Reportaj yuborish uchun avval Profil bo'limida ism, yosh va hududingizni to'ldirib ro'yxatdan o'ting.</p>
-          <button class="primary-btn" type="button" onclick="openPage('profile', document.querySelector('.nav-btn[data-page="profile"]'))" data-i18n="go_profile_btn">Profilga o'tish</button>
+          <button class="primary-btn" type="button" onclick="openPage('profile', document.querySelector('.nav-btn[data-page=&quot;profile&quot;]'))" data-i18n="go_profile_btn">Profilga o'tish</button>
         </div>
 
         <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
@@ -346,6 +347,7 @@
               <select id="adm-news-cat" class="input">
                 <option value="uzbekistan">O'zbekiston yangiliklari</option>
                 <option value="world">Dunyo yangiliklari</option>
+                <option value="sport">Sport yangiliklari</option>
                 <option value="local">Xalq reportaj</option>
               </select>
             </label>
