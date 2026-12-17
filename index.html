@@ -1,661 +1,656 @@
-<!DOCTYPE html>
-<html lang="uz">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
-  <meta http-equiv="Pragma" content="no-cache" />
-  <meta http-equiv="Expires" content="0" />
-  <title>KUN24 — Yangiliklar &amp; Reportajlar</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css?v=27" />
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <style>
-    .media-preview-box {
-      margin-top: 8px;
-      border-radius: 12px;
-      overflow: hidden;
-      border: 1px solid var(--border, #e5e7eb);
-      background: #f8fafc;
-      padding: 6px;
+let editingNewsId = null;
+
+async function loadAdminDashboard() {
+  if (!isAdminUser) return;
+  await loadAdminStats();
+  await loadAdminNewsList();
+  await loadAdminReportsList();
+  await loadAdminSlidesList();
+  await loadAdminFeedAdsList();
+  await loadAdminObjectsList();
+  await loadAdminContactsForm();
+}
+
+function normalizeAdminTabKey(tabKey = "") {
+  const k = String(tabKey || "").trim().toLowerCase();
+  if (k === "report" || k === "local" || k === "reels") return "reports";
+  if (k === "feedads" || k === "ad") return "ads";
+  if (k === "slide") return "slides";
+  if (k === "object") return "objects";
+  if (k === "contact") return "contacts";
+  return k;
+}
+
+async function switchAdminTab(btnEl, tabKey) {
+  const normalized = normalizeAdminTabKey(tabKey);
+
+  document.querySelectorAll(".a-tab").forEach((b) => {
+    b.classList.remove("active");
+  });
+  if (btnEl) {
+    btnEl.classList.add("active");
+  }
+
+  document.querySelectorAll("#page-admin .admin-panel").forEach((p) => {
+    p.classList.remove("active");
+    p.style.display = "";
+  });
+
+  const targetPanel = document.getElementById(`admin-tab-${normalized}`);
+  if (targetPanel) {
+    targetPanel.classList.add("active");
+    targetPanel.style.display = "block";
+  }
+
+  if (normalized === "reports") {
+    await loadAdminReportsList();
+  } else if (normalized === "news") {
+    await loadAdminNewsList();
+  } else if (normalized === "slides") {
+    await loadAdminSlidesList();
+  } else if (normalized === "ads") {
+    await loadAdminFeedAdsList();
+  } else if (normalized === "objects") {
+    await loadAdminObjectsList();
+  } else if (normalized === "contacts") {
+    await loadAdminContactsForm();
+  }
+}
+
+async function loadAdminStats() {
+  const [uRes, nRes, rRes, oRes] = await Promise.all([
+    db.from("users").select("id", { count: "exact", head: true }),
+    db.from("news").select("id", { count: "exact", head: true }).neq("category", "local"),
+    db.from("news").select("id", { count: "exact", head: true }).eq("category", "local"),
+    db.from("new_objects").select("id", { count: "exact", head: true })
+  ]);
+
+  const uEl = document.getElementById("stat-users");
+  const nEl = document.getElementById("stat-news");
+  const rEl = document.getElementById("stat-reports");
+  const oEl = document.getElementById("stat-objects");
+
+  if (uEl) uEl.textContent = String(uRes.count ?? 0);
+  if (nEl) nEl.textContent = String(nRes.count ?? 0);
+  if (rEl) rEl.textContent = String(rRes.count ?? 0);
+  if (oEl) oEl.textContent = String(oRes.count ?? 0);
+}
+
+function resetAdminNewsForm() {
+  editingNewsId = null;
+  const form = document.getElementById("adm-news-form");
+  if (form) form.reset();
+
+  const hiddenId = document.getElementById("adm-edit-news-id");
+  if (hiddenId) hiddenId.value = "";
+
+  const formTitle = document.getElementById("adm-news-form-title");
+  if (formTitle) formTitle.textContent = "Yangi yangilik qo'shish";
+
+  const submitBtn = document.getElementById("adm-news-submit-btn");
+  if (submitBtn) {
+    submitBtn.disabled = false;
+    submitBtn.textContent = "Tasdiqlash va chiqarish";
+  }
+
+  ["adm-news-img-preview", "adm-news-video-preview"].forEach((id) => {
+    const box = document.getElementById(id);
+    if (box) {
+      box.style.display = "none";
+      box.innerHTML = "";
     }
-    .media-preview-box img,
-    .media-preview-box video {
-      width: 100%;
-      max-height: 220px;
-      object-fit: cover;
-      border-radius: 8px;
-      display: block;
+  });
+
+  const regSel = document.getElementById("adm-news-region");
+  if (regSel && [...regSel.options].some((o) => o.value === "uzbekistan")) {
+    regSel.value = "uzbekistan";
+    if (typeof syncDistrictSelect === "function") {
+      syncDistrictSelect("adm-news-region", "adm-news-district", "adm-news-district-wrap", true);
     }
-    .fullscreen-viewer {
-      display: none;
-      position: fixed;
-      inset: 0;
-      z-index: 9999;
-      background: rgba(0, 0, 0, 0.94);
-      align-items: center;
-      justify-content: center;
-      padding: 16px;
+  }
+}
+
+function cancelEditNews() {
+  resetAdminNewsForm();
+}
+
+function resolveAdminNewsRegion() {
+  const regIdVal = document.getElementById("adm-news-region")?.value || "uzbekistan";
+  if (regIdVal === "uzbekistan" || regIdVal === "ALL") {
+    return "O'zbekiston (Respublika)";
+  }
+  const regionObj = typeof REGIONS_DATA !== "undefined" ? REGIONS_DATA.find((r) => r.id === regIdVal) : null;
+  const distVal = document.getElementById("adm-news-district")?.value;
+  if (distVal && distVal !== "ALL") {
+    return `${regionObj ? regionObj.uz_lat : regIdVal} — ${distVal}`;
+  }
+  return regionObj ? regionObj.uz_lat : regIdVal;
+}
+
+async function saveAdminNews(e) {
+  e.preventDefault();
+  const form = e.target;
+  const submitBtn = document.getElementById("adm-news-submit-btn") || form.querySelector("button[type='submit']");
+
+  const category = document.getElementById("adm-news-cat")?.value || "uzbekistan";
+  const region = resolveAdminNewsRegion();
+
+  const titleUz = (document.getElementById("adm-news-title-uz")?.value || "").trim();
+  const contentUz = (document.getElementById("adm-news-content-uz")?.value || "").trim();
+  let titleRu = (document.getElementById("adm-news-title-ru")?.value || "").trim();
+  let contentRu = (document.getElementById("adm-news-content-ru")?.value || "").trim();
+
+  if (!titleUz || !contentUz) {
+    alert("Sarlavha va matnni to'ldiring!");
+    return;
+  }
+
+  const imgFile = document.getElementById("adm-news-img-file")?.files?.[0];
+  const vidFile = document.getElementById("adm-news-video-file")?.files?.[0];
+
+  const existingId = editingNewsId || document.getElementById("adm-edit-news-id")?.value || "";
+  const existingItem = existingId ? window._admNewsMap?.[existingId] : null;
+
+  try {
+    if (submitBtn) {
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Yuklanmoqda...";
     }
-    .fullscreen-viewer.open {
-      display: flex;
+
+    if (!titleRu && typeof translateTextApi === "function") {
+      const latTitle = typeof hasCyrillic === "function" && hasCyrillic(titleUz) ? cyrillicToLatin(titleUz) : titleUz;
+      titleRu = await translateTextApi(latTitle, "uz", "ru");
     }
-    .fullscreen-viewer img,
-    .fullscreen-viewer video {
-      max-width: 100%;
-      max-height: 90vh;
-      border-radius: 10px;
-      object-fit: contain;
+    if (!contentRu && typeof translateTextApi === "function") {
+      const latBody = typeof hasCyrillic === "function" && hasCyrillic(contentUz) ? cyrillicToLatin(contentUz) : contentUz;
+      contentRu = await translateTextApi(latBody, "uz", "ru");
     }
-    .fullscreen-close-btn {
-      position: fixed;
-      top: 16px;
-      right: 16px;
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(255, 255, 255, 0.18);
-      color: #fff;
-      font-size: 20px;
-      font-weight: 700;
-      cursor: pointer;
-      z-index: 10000;
+
+    let imageUrl =
+      existingItem && existingItem.media_type !== "video"
+        ? existingItem.media_url || ""
+        : "";
+    let videoUrl =
+      existingItem?.video_url ||
+      (existingItem?.media_type === "video" ? existingItem.media_url || "" : "");
+
+    if (imgFile) {
+      imageUrl = await uploadFileToStorage(imgFile, "news_images");
     }
-  </style>
-</head>
-<body>
-  <div class="app-shell">
-    <!-- TOP HEADER -->
-    <header class="topbar">
-      <div class="brand" onclick="goHomeTop()">
-        <span class="brand-logo" aria-hidden="true">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/>
-            <path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/>
-          </svg>
-        </span>
-        <span class="brand-name">KUN24</span>
-      </div>
+    if (vidFile) {
+      videoUrl = await uploadFileToStorage(vidFile, "news_videos");
+    }
 
-      <div class="widgets">
-        <span class="pill" id="widget-usd" title="Markaziy bank USD kursi">
-          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-          </svg>
-          <span id="usd-value">...</span>
-        </span>
+    const finalMediaUrl = imageUrl || videoUrl || "";
+    const finalMediaType = imageUrl ? "image" : videoUrl ? "video" : "none";
 
-        <span class="pill" id="widget-weather" title="Toshkent ob-havosi">
-          <svg class="ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/>
-          </svg>
-          <span id="weather-value">...</span>
-        </span>
+    const payload = {
+      category,
+      region,
+      title_uz: titleUz,
+      content_uz: contentUz,
+      title_ru: titleRu,
+      content_ru: contentRu,
+      media_url: finalMediaUrl,
+      media_type: finalMediaType,
+      status: "approved",
+      is_approved: true
+    };
 
-        <div class="lang-switch" role="group" aria-label="Til tanlash">
-          <button id="btn-lang-uz-lat" class="lang-opt active" type="button" onclick="setLanguage('uz_lat')">O'ZB</button>
-          <button id="btn-lang-uz-cyr" class="lang-opt" type="button" onclick="setLanguage('uz_cyr')">ЎЗБ</button>
-          <button id="btn-lang-ru" class="lang-opt" type="button" onclick="setLanguage('ru')">РУС</button>
-        </div>
-      </div>
-    </header>
+    if (!existingId) {
+      payload.author_id = currentUser?.id || ADMIN_TELEGRAM_ID;
+      payload.expires_at = new Date(Date.now() + 30 * 86400000).toISOString();
+    }
 
-    <!-- MAIN CONTENT -->
-    <main class="main-content">
-      <!-- 1. ASOSIY SAHIFA -->
-      <section id="page-home" class="page active">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_home">Asosiy</span>
-        </div>
+    const payloadWithVideo = videoUrl ? { ...payload, video_url: videoUrl } : payload;
 
-        <!-- 5 TA REKLAMA SLAYDERI (STREKLASIZ) -->
-        <div class="slider-wrap">
-          <div id="top-slider-track" class="slider-track"></div>
-          <div id="slider-dots" class="slider-dots"></div>
-        </div>
+    let dbError = null;
+    if (existingId) {
+      const res = await db.from("news").update(payloadWithVideo).eq("id", existingId);
+      dbError = res.error;
+      if (dbError && String(dbError.message || "").includes("video_url")) {
+        const retry = await db.from("news").update(payload).eq("id", existingId);
+        dbError = retry.error;
+      }
+    } else {
+      const res = await db.from("news").insert(payloadWithVideo);
+      dbError = res.error;
+      if (dbError && String(dbError.message || "").includes("video_url")) {
+        const retry = await db.from("news").insert(payload);
+        dbError = retry.error;
+      }
+    }
 
-        <!-- ALOHIDA VILOYAT VA SHAHAR/TUMAN FILTRI -->
-        <div class="filter-grid">
-          <div class="select-wrap">
-            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-            <select id="home-region-filter" class="select-box" onchange="onRegionChange('home')"></select>
+    if (dbError) throw new Error(dbError.message);
+
+    resetAdminNewsForm();
+
+    await loadAdminStats();
+    await loadAdminNewsList();
+    if (typeof loadNews === "function") await loadNews();
+    if (typeof refreshUnreadBadge === "function") await refreshUnreadBadge();
+
+    alert(existingId ? "Yangilik yangilandi va forma tozalandi!" : "Yangilik joylandi va forma tozalandi!");
+  } catch (err) {
+    alert("Xato: " + err.message);
+  } finally {
+    if (submitBtn) {
+      submitBtn.disabled = false;
+      submitBtn.textContent = "Tasdiqlash va chiqarish";
+    }
+  }
+}
+
+async function loadAdminNewsList() {
+  const listEl = document.getElementById("adm-news-list");
+  if (!listEl) return;
+
+  const { data, error } = await db
+    .from("news")
+    .select("*")
+    .neq("category", "local")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    listEl.innerHTML = `<div class="loader">${error.message}</div>`;
+    return;
+  }
+
+  window._admNewsMap = {};
+  (data || []).forEach((item) => {
+    window._admNewsMap[item.id] = item;
+  });
+
+  if (!data || !data.length) {
+    listEl.innerHTML = `<div class="loader">Yangiliklar yo'q</div>`;
+    return;
+  }
+
+  listEl.innerHTML = data
+    .map((item) => {
+      const title = typeof getDisplayTextByLang === "function" ? getDisplayTextByLang(item, "title") : item.title_uz;
+      const hasImg = Boolean(item.media_type !== "video" && item.media_url);
+      const hasVid = Boolean(item.video_url || item.media_type === "video");
+      return `
+        <div class="admin-item-card">
+          <div class="admin-item-top">
+            <span>${title}</span>
+            <span class="status-pill status-approved">${item.category}</span>
           </div>
-          <div class="select-wrap" id="home-district-wrap" style="display:none;">
-            <select id="home-district-filter" class="select-box no-ico" onchange="loadNews()"></select>
+          <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px;">
+            ${formatLocationDisplay(item.region)} • ${formatExactDateTime(item.created_at)}
+            ${hasImg ? " • 🖼 Rasm bor" : ""}${hasVid ? " • 🎬 Video bor" : ""}
           </div>
-        </div>
-
-        <!-- KATEGORIYA TUGMALARI (CHIP) -->
-        <div class="chips" id="category-chips">
-          <button class="chip active" data-cat="ALL" type="button" onclick="selectCategory(this, 'ALL')" data-i18n="cat_all">Barchasi</button>
-          <button class="chip" data-cat="uzbekistan" type="button" onclick="selectCategory(this, 'uzbekistan')" data-i18n="cat_uz">O'zbekiston yangiliklari</button>
-          <button class="chip" data-cat="world" type="button" onclick="selectCategory(this, 'world')" data-i18n="cat_world">Dunyo yangiliklari</button>
-          <button class="chip" data-cat="sport" type="button" onclick="selectCategory(this, 'sport')" data-i18n="cat_sport">Sport yangiliklari</button>
-          <button class="chip" data-cat="local" type="button" onclick="selectCategory(this, 'local')" data-i18n="cat_local">Xalq reportaj</button>
-        </div>
-
-        <!-- YANGILIKLAR LENTASI -->
-        <div id="news-feed" class="stack"></div>
-      </section>
-
-      <!-- 2. REPORTAJ SAHIFASI -->
-      <section id="page-reels" class="page">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_reels">Reportaj</span>
-        </div>
-
-        <div class="section-head">
-          <div class="title-row">
-            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-            </svg>
-            <h2 data-i18n="reels_title">Xalq reportajlari</h2>
+          <div class="admin-actions">
+            <button type="button" class="btn-edit" onclick="startEditAdminNews('${item.id}')">Tahrirlash</button>
+            <button type="button" class="btn-del" onclick="deleteAdminNews('${item.id}')">O'chirish</button>
           </div>
-          <p data-i18n="reels_sub">3 daqiqalik videolar (30 kun saqlanadi)</p>
-        </div>
+        </div>`;
+    })
+    .join("");
+}
 
-        <div class="filter-grid">
-          <div class="select-wrap">
-            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-            <select id="reels-region-filter" class="select-box" onchange="onRegionChange('reels')"></select>
+function startEditAdminNews(id) {
+  const item = window._admNewsMap?.[id];
+  if (!item) return;
+
+  editingNewsId = id;
+  document.getElementById("adm-edit-news-id").value = id;
+  document.getElementById("adm-news-form-title").textContent = "Yangilikni tahrirlash";
+  document.getElementById("adm-news-cat").value = item.category || "uzbekistan";
+  document.getElementById("adm-news-title-uz").value = item.title_uz || "";
+  document.getElementById("adm-news-content-uz").value = item.content_uz || "";
+  document.getElementById("adm-news-title-ru").value = item.title_ru || "";
+  document.getElementById("adm-news-content-ru").value = item.content_ru || "";
+
+  const imgPrev = document.getElementById("adm-news-img-preview");
+  if (imgPrev) {
+    if (item.media_type !== "video" && item.media_url) {
+      imgPrev.style.display = "block";
+      imgPrev.innerHTML = `<img src="${item.media_url}" alt="Rasm" />`;
+    } else {
+      imgPrev.style.display = "none";
+      imgPrev.innerHTML = "";
+    }
+  }
+
+  const vidPrev = document.getElementById("adm-news-video-preview");
+  const vidUrl = item.video_url || (item.media_type === "video" ? item.media_url : "");
+  if (vidPrev) {
+    if (vidUrl) {
+      vidPrev.style.display = "block";
+      vidPrev.innerHTML = `<video src="${vidUrl}" controls playsinline></video>`;
+    } else {
+      vidPrev.style.display = "none";
+      vidPrev.innerHTML = "";
+    }
+  }
+
+  document.getElementById("adm-news-form")?.scrollIntoView({ behavior: "smooth" });
+}
+
+async function deleteAdminNews(id) {
+  if (!confirm("Bu yangilikni o'chirishni tasdiqlaysizmi?")) return;
+  const { error } = await db.from("news").delete().eq("id", id);
+  if (error) {
+    alert("O'chirishda xato: " + error.message);
+    return;
+  }
+  if (editingNewsId === id) resetAdminNewsForm();
+  await loadAdminStats();
+  await loadAdminNewsList();
+  await loadAdminReportsList();
+  if (typeof loadNews === "function") await loadNews();
+  if (typeof loadReels === "function") await loadReels();
+}
+
+async function loadAdminReportsList() {
+  const listEl = document.getElementById("adm-reports-list");
+  if (!listEl) return;
+
+  listEl.innerHTML = `<div class="loader">Reportajlar yuklanmoqda...</div>`;
+
+  const { data, error } = await db
+    .from("news")
+    .select("*")
+    .eq("category", "local")
+    .order("created_at", { ascending: false })
+    .limit(30);
+
+  if (error) {
+    listEl.innerHTML = `<div class="loader">${error.message}</div>`;
+    return;
+  }
+
+  if (!data || !data.length) {
+    listEl.innerHTML = `<div class="loader">Reportajlar yo'q</div>`;
+    return;
+  }
+
+  listEl.innerHTML = data
+    .map((r) => {
+      const isApp = r.status === "approved" || Boolean(r.is_approved);
+      const vidUrl = r.video_url || r.media_url || "";
+      const title =
+        typeof decodeHtmlEntities === "function"
+          ? decodeHtmlEntities(r.title_uz || "Reportaj")
+          : r.title_uz || "Reportaj";
+      const desc =
+        typeof decodeHtmlEntities === "function"
+          ? decodeHtmlEntities(r.content_uz || "")
+          : r.content_uz || "";
+      return `
+        <div class="admin-item-card" style="padding:12px;border:1px solid #e2e8f0;border-radius:12px;margin-bottom:10px;background:#fff;">
+          <div class="admin-item-top" style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <span><b>${title}</b></span>
+            <span class="status-pill ${isApp ? "status-approved" : "status-pending"}">${isApp ? "Tasdiqlangan" : "Kutilmoqda"}</span>
           </div>
-          <div class="select-wrap" id="reels-district-wrap" style="display:none;">
-            <select id="reels-district-filter" class="select-box no-ico" onchange="loadReels()"></select>
+          <div style="font-size:12px;color:var(--text-muted);margin:4px 0 8px;">${formatLocationDisplay(r.region)} • ${formatExactDateTime(r.created_at)}</div>
+          ${desc ? `<div style="font-size:13px;margin-bottom:8px;">${desc}</div>` : ""}
+          ${vidUrl ? `<video src="${vidUrl}" controls playsinline preload="metadata" style="width:100%;max-height:220px;border-radius:8px;margin-bottom:8px;"></video>` : ""}
+          <div class="admin-actions" style="display:flex;gap:8px;">
+            ${!isApp ? `<button type="button" class="btn-approve" onclick="approveReport('${r.id}')">Tasdiqlash</button>` : ""}
+            <button type="button" class="btn-del" onclick="deleteAdminNews('${r.id}')">O'chirish</button>
           </div>
+        </div>`;
+    })
+    .join("");
+}
+
+async function approveReport(id) {
+  try {
+    const expiresAt = new Date(Date.now() + 30 * 86400000).toISOString();
+    const { error } = await db
+      .from("news")
+      .update({
+        status: "approved",
+        is_approved: true,
+        expires_at: expiresAt
+      })
+      .eq("id", id);
+
+    if (error) {
+      alert("Tasdiqlashda xato: " + error.message);
+      return;
+    }
+
+    alert("Reportaj tasdiqlandi!");
+    await loadAdminStats();
+    await loadAdminReportsList();
+    if (typeof loadReels === "function") await loadReels();
+    if (typeof loadNews === "function") await loadNews();
+  } catch (err) {
+    alert("Xato: " + err.message);
+  }
+}
+
+async function saveTopSlide(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type='submit']");
+  const slotNumber = Number(document.getElementById("adm-slide-slot")?.value || 1);
+  const file = document.getElementById("adm-slide-img-file")?.files?.[0];
+  const linkUrl = (document.getElementById("adm-slide-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-slide-days")?.value || 7);
+
+  if (!file) return;
+
+  try {
+    btn.disabled = true;
+    btn.textContent = "Yuklanmoqda...";
+    const imageUrl = await uploadFileToStorage(file, "slides");
+    const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+
+    const { error } = await db
+      .from("top_slides")
+      .upsert(
+        { slot_number: slotNumber, image_url: imageUrl, link_url: linkUrl, expires_at: expiresAt },
+        { onConflict: "slot_number" }
+      );
+    if (error) throw new Error(error.message);
+
+    e.target.reset();
+    const prev = document.getElementById("adm-slide-img-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminSlidesList();
+    if (typeof loadTopSlides === "function") await loadTopSlides();
+    alert("Slayd saqlandi!");
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Slaydni saqlash";
+  }
+}
+
+async function loadAdminSlidesList() {
+  const listEl = document.getElementById("adm-slides-list");
+  if (!listEl) return;
+  const { data } = await db.from("top_slides").select("*").order("slot_number", { ascending: true });
+  listEl.innerHTML = (data || [])
+    .map(
+      (s) => `
+      <div class="admin-item-card">
+        <div class="admin-item-top">
+          <span>${s.slot_number}-slayd</span>
+          <span style="font-size:12px;color:var(--text-muted);">Klik: ${Number(s.clicks_count || 0)}</span>
         </div>
+        <div style="font-size:12px;color:var(--text-muted);">Muddati: ${formatExactDateTime(s.expires_at)}</div>
+      </div>`
+    )
+    .join("");
+}
 
-        <div id="reels-feed" class="stack"></div>
-      </section>
+async function saveFeedAd(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type='submit']");
+  const title = (document.getElementById("adm-ad-title")?.value || "").trim();
+  const description = (document.getElementById("adm-ad-desc")?.value || "").trim();
+  const file = document.getElementById("adm-ad-img-file")?.files?.[0];
+  const linkUrl = (document.getElementById("adm-ad-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-ad-days")?.value || 7);
 
-      <!-- 3. OBYEKTLAR SAHIFASI -->
-      <section id="page-objects" class="page">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_obj">Obyektlar</span>
+  try {
+    btn.disabled = true;
+    btn.textContent = "Yuklanmoqda...";
+    const imageUrl = file ? await uploadFileToStorage(file, "feed_ads") : "";
+    const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+
+    const { error } = await db.from("feed_ads").insert({
+      title,
+      description,
+      image_url: imageUrl,
+      link_url: linkUrl,
+      is_active: true,
+      expires_at: expiresAt
+    });
+    if (error) throw new Error(error.message);
+
+    e.target.reset();
+    const prev = document.getElementById("adm-ad-img-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminFeedAdsList();
+    if (typeof loadNews === "function") await loadNews();
+    alert("Lenta reklama qo'shildi!");
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Lenta reklama qo'shish";
+  }
+}
+
+async function loadAdminFeedAdsList() {
+  const listEl = document.getElementById("adm-feedads-list");
+  if (!listEl) return;
+  const { data } = await db.from("feed_ads").select("*").order("created_at", { ascending: false }).limit(20);
+  listEl.innerHTML = (data || [])
+    .map(
+      (ad) => `
+      <div class="admin-item-card">
+        <div class="admin-item-top">
+          <span>${ad.title}</span>
+          <button type="button" class="btn-del" onclick="deleteFeedAd('${ad.id}')">O'chirish</button>
         </div>
+        <div style="font-size:12px;color:var(--text-muted);">Muddati: ${formatExactDateTime(ad.expires_at)}</div>
+      </div>`
+    )
+    .join("");
+}
 
-        <div class="section-head">
-          <div class="title-row">
-            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/><path d="M16 14h.01"/><path d="M8 10h.01"/><path d="M8 14h.01"/>
-            </svg>
-            <h2 data-i18n="obj_title">Yangi ochilgan obyektlar</h2>
-          </div>
-          <p data-i18n="obj_sub">Viloyat va tuman bo'yicha saralash</p>
+async function deleteFeedAd(id) {
+  await db.from("feed_ads").delete().eq("id", id);
+  await loadAdminFeedAdsList();
+  if (typeof loadNews === "function") await loadNews();
+}
+
+async function saveNewObject(e) {
+  e.preventDefault();
+  const btn = e.target.querySelector("button[type='submit']");
+  const region =
+    typeof getSelectedLocationString === "function"
+      ? getSelectedLocationString("adm-obj-region", "adm-obj-district")
+      : document.getElementById("adm-obj-region")?.value || "O'zbekiston (Respublika)";
+  const title = (document.getElementById("adm-obj-title")?.value || "").trim();
+  const description = (document.getElementById("adm-obj-desc")?.value || "").trim();
+  const file = document.getElementById("adm-obj-media-file")?.files?.[0];
+  const addressOrLink = (document.getElementById("adm-obj-link")?.value || "").trim();
+  const days = Number(document.getElementById("adm-obj-days")?.value || 30);
+
+  if (!file) return;
+
+  try {
+    btn.disabled = true;
+    btn.textContent = "Yuklanmoqda...";
+    const mediaType = file.type.startsWith("video/") ? "video" : "image";
+    const mediaUrl = await uploadFileToStorage(file, "objects");
+    const expiresAt = new Date(Date.now() + days * 86400000).toISOString();
+
+    const { error } = await db.from("new_objects").insert({
+      region,
+      title,
+      description,
+      media_url: mediaUrl,
+      media_type: mediaType,
+      address_or_link: addressOrLink,
+      is_paid_active: true,
+      expires_at: expiresAt
+    });
+    if (error) throw new Error(error.message);
+
+    e.target.reset();
+    const prev = document.getElementById("adm-obj-media-preview");
+    if (prev) {
+      prev.style.display = "none";
+      prev.innerHTML = "";
+    }
+    await loadAdminStats();
+    await loadAdminObjectsList();
+    if (typeof loadNewObjects === "function") await loadNewObjects();
+    alert("Obyekt joylandi!");
+  } catch (err) {
+    alert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Obyektni joylash";
+  }
+}
+
+async function loadAdminObjectsList() {
+  const listEl = document.getElementById("adm-objects-list");
+  if (!listEl) return;
+  const { data } = await db.from("new_objects").select("*").order("created_at", { ascending: false }).limit(20);
+  listEl.innerHTML = (data || [])
+    .map(
+      (o) => `
+      <div class="admin-item-card">
+        <div class="admin-item-top">
+          <span>${o.title}</span>
+          <button type="button" class="btn-del" onclick="deleteNewObject('${o.id}')">O'chirish</button>
         </div>
+        <div style="font-size:12px;color:var(--text-muted);">${formatLocationDisplay(o.region)} • ${formatExactDateTime(o.created_at)}</div>
+      </div>`
+    )
+    .join("");
+}
 
-        <div class="filter-grid">
-          <div class="select-wrap">
-            <svg class="select-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
-              <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>
-            </svg>
-            <select id="objects-region-filter" class="select-box" onchange="onRegionChange('objects')"></select>
-          </div>
-          <div class="select-wrap" id="objects-district-wrap" style="display:none;">
-            <select id="objects-district-filter" class="select-box no-ico" onchange="loadNewObjects()"></select>
-          </div>
-        </div>
+async function deleteNewObject(id) {
+  await db.from("new_objects").delete().eq("id", id);
+  await loadAdminStats();
+  await loadAdminObjectsList();
+  if (typeof loadNewObjects === "function") await loadNewObjects();
+}
 
-        <div id="objects-feed" class="stack"></div>
-      </section>
+async function loadAdminContactsForm() {
+  const { data } = await db.from("app_contacts").select("*").eq("id", 1).maybeSingle();
+  if (!data) return;
+  document.getElementById("adm-c-tg").value = data.telegram || "";
+  document.getElementById("adm-c-phone").value = data.phone || "";
+  document.getElementById("adm-c-email").value = data.email || "";
+  document.getElementById("adm-c-note").value = data.note || "";
+}
 
-      <!-- 4. YUKLASH SAHIFASI -->
-      <section id="page-upload" class="page">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_upload">Yuklash</span>
-        </div>
+async function saveContacts(e) {
+  e.preventDefault();
+  const payload = {
+    id: 1,
+    telegram: (document.getElementById("adm-c-tg")?.value || "").trim(),
+    phone: (document.getElementById("adm-c-phone")?.value || "").trim(),
+    email: (document.getElementById("adm-c-email")?.value || "").trim(),
+    note: (document.getElementById("adm-c-note")?.value || "").trim()
+  };
 
-        <div class="section-head">
-          <div class="title-row">
-            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
-            </svg>
-            <h2 data-i18n="up_title">Reportaj yuborish</h2>
-          </div>
-          <p data-i18n="up_sub">3 daqiqagacha video reportaj (admin tasdiqlagach chiqadi)</p>
-        </div>
-
-        <div id="upload-auth-notice" class="notice-card" style="display:none;">
-          <p data-i18n="need_profile_msg">Reportaj yuborish uchun avval Profil bo'limida ism, yosh va hududingizni to'ldirib ro'yxatdan o'ting.</p>
-          <button class="primary-btn" type="button" onclick="openPage('profile', document.querySelector('.nav-btn[data-page=&quot;profile&quot;]'))" data-i18n="go_profile_btn">Profilga o'tish</button>
-        </div>
-
-        <form id="user-report-form" class="card-form" onsubmit="submitUserReport(event)">
-          <label class="field">
-            <span data-i18n="lbl_region">Viloyat / Hudud</span>
-            <select id="rep-region" class="input" onchange="onRegionChange('rep')" required></select>
-          </label>
-          <label class="field" id="rep-district-wrap" style="display:none;">
-            <span data-i18n="lbl_district">Shahar / Tuman</span>
-            <select id="rep-district" class="input"></select>
-          </label>
-          <label class="field">
-            <span data-i18n="lbl_title">Sarlavha</span>
-            <input id="rep-title" class="input" type="text" required />
-          </label>
-          <label class="field">
-            <span data-i18n="lbl_desc">Tavsif</span>
-            <textarea id="rep-content" class="input textarea" required></textarea>
-          </label>
-          <label class="field">
-            <span data-i18n="lbl_video_file">Video fayl tanlang (3 daqiqagacha)</span>
-            <input id="rep-media-file" class="input file-input" type="file" accept="video/mp4,video/*" required />
-          </label>
-          <div id="rep-video-preview" class="media-preview-box" style="display:none;"></div>
-          <button class="primary-btn" type="submit" data-i18n="btn_submit_rep">Reportajni yuborish</button>
-        </form>
-      </section>
-
-      <!-- 5. PROFIL VA ALOQA SAHIFASI -->
-      <section id="page-profile" class="page">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_profile">Profil</span>
-        </div>
-
-        <div class="section-head">
-          <div class="title-row">
-            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-            </svg>
-            <h2 data-i18n="prof_title">Profil</h2>
-          </div>
-          <p data-i18n="prof_sub">Ma'lumotlaringiz va joylagan videolaringiz</p>
-        </div>
-
-        <div id="profile-summary-card" class="profile-card"></div>
-
-        <form id="profile-reg-form" class="card-form" onsubmit="saveUserProfile(event)">
-          <h3 class="form-mini-title" data-i18n="prof_form_title">Ro'yxatdan o'tish / Tahrirlash</h3>
-
-          <label class="field">
-            <span data-i18n="lbl_fullname">Ism va familiya</span>
-            <input id="prof-name" class="input" type="text" required />
-          </label>
-
-          <label class="field">
-            <span data-i18n="lbl_age">Yosh</span>
-            <input id="prof-age" class="input" type="number" min="12" max="100" required />
-          </label>
-
-          <label class="field">
-            <span data-i18n="lbl_region">Viloyat / Hudud</span>
-            <select id="prof-region" class="input" onchange="onRegionChange('prof')" required></select>
-          </label>
-
-          <label class="field" id="prof-district-wrap" style="display:none;">
-            <span data-i18n="lbl_district">Shahar / Tuman</span>
-            <select id="prof-district" class="input"></select>
-          </label>
-
-          <label class="field">
-            <span data-i18n="lbl_avatar">Profil rasmi (ixtiyoriy)</span>
-            <input id="prof-avatar-file" class="input file-input" type="file" accept="image/*" />
-          </label>
-          <div id="prof-avatar-preview" class="media-preview-box" style="display:none;"></div>
-
-          <button class="primary-btn" type="submit" data-i18n="btn_save_profile">Profilni saqlash</button>
-        </form>
-
-        <div class="sub-block mt-16">
-          <h3 class="sub-block-title" data-i18n="my_videos_title">Mening videolarim</h3>
-          <div id="profile-videos-list" class="stack"></div>
-        </div>
-
-        <div class="sub-block mt-16">
-          <h3 class="sub-block-title" data-i18n="contact_admin_title">Admin bilan bog'lanish</h3>
-          <div id="contacts-box" class="contact-card"></div>
-        </div>
-      </section>
-
-      <!-- 6. ADMIN SAHIFASI -->
-      <section id="page-admin" class="page">
-        <div class="subpage-backbar">
-          <button type="button" class="back-btn" onclick="goBackSection()">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><polyline points="15 18 9 12 15 6"/></svg>
-            <span data-i18n="btn_back">Orqaga</span>
-          </button>
-          <span class="subpage-crumb" data-i18n="nav_admin">Admin</span>
-        </div>
-
-        <div class="section-head">
-          <div class="title-row">
-            <svg class="ico-md" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-            <h2 data-i18n="adm_title">Admin panel</h2>
-          </div>
-          <p data-i18n="adm_sub">Yangiliklar, reportajlar, AI, slayd, reklama, obyekt va aloqa</p>
-        </div>
-
-        <div class="stats-grid-4">
-          <div class="stat-card">
-            <span class="stat-num" id="stat-users">0</span>
-            <span class="stat-lbl" data-i18n="st_users">Foydalanuvchi</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-num" id="stat-news">0</span>
-            <span class="stat-lbl" data-i18n="st_news">Yangilik</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-num" id="stat-reports">0</span>
-            <span class="stat-lbl" data-i18n="st_rep">Reportaj</span>
-          </div>
-          <div class="stat-card">
-            <span class="stat-num" id="stat-objects">0</span>
-            <span class="stat-lbl" data-i18n="st_obj">Obyekt</span>
-          </div>
-        </div>
-
-        <div class="admin-tabs">
-          <button class="a-tab active" type="button" onclick="switchAdminTab(this, 'news')">Yangilik &amp; AI</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'reports')">Reportajlar</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'slides')">5 Slayd</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'ads')">Lenta reklama</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'objects')">Obyektlar</button>
-          <button class="a-tab" type="button" onclick="switchAdminTab(this, 'contacts')">Aloqa</button>
-        </div>
-
-        <!-- ADMIN TAB 1: YANGILIK + AI TAHRIR/TARJIMA -->
-        <div id="admin-tab-news" class="admin-panel active">
-          <div class="card-form ai-box">
-            <h3 class="form-mini-title">AI Tarjima / Qayta ishlash (3 tilda avtomatik moslashadi)</h3>
-            <label class="field">
-              <span>Boshqa manbadan matn (boshqa tilda bo'lsa o'zbekchaga tarjima qiladi, o'zbekcha bo'lsa so'zlarini o'zgartiradi)</span>
-              <textarea id="ai-raw-input" class="input textarea" placeholder="Matnni shu yerga tashlang..."></textarea>
-            </label>
-            <button class="secondary-btn" type="button" onclick="runAiRewrite()">AI orqali tayyorlash</button>
-          </div>
-
-          <form id="adm-news-form" class="card-form mt-16" onsubmit="saveAdminNews(event)">
-            <input type="hidden" id="adm-edit-news-id" value="" />
-            <h3 class="form-mini-title" id="adm-news-form-title">Yangi yangilik qo'shish</h3>
-
-            <label class="field">
-              <span>Bo'lim</span>
-              <select id="adm-news-cat" class="input">
-                <option value="uzbekistan">O'zbekiston yangiliklari</option>
-                <option value="world">Dunyo yangiliklari</option>
-                <option value="sport">Sport yangiliklari</option>
-                <option value="local">Xalq reportaj</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Viloyat / Hudud</span>
-              <select id="adm-news-region" class="input" onchange="onRegionChange('adm-news')"></select>
-            </label>
-            <label class="field" id="adm-news-district-wrap" style="display:none;">
-              <span>Shahar / Tuman</span>
-              <select id="adm-news-district" class="input"></select>
-            </label>
-            <label class="field">
-              <span>Sarlavha (O'zbek lotin yoki kirillda yozing — 3 tilga avtomatik tayyorlanadi)</span>
-              <input id="adm-news-title-uz" class="input" type="text" required />
-            </label>
-            <label class="field">
-              <span>Заголовок (Русский — ixtiyoriy, bo'sh qolsa avtomatik tarjima qilinadi)</span>
-              <input id="adm-news-title-ru" class="input" type="text" />
-            </label>
-            <label class="field">
-              <span>Matn (O'zbek lotin yoki kirillda yozing — 3 tilga avtomatik tayyorlanadi)</span>
-              <textarea id="adm-news-content-uz" class="input textarea" required></textarea>
-            </label>
-            <label class="field">
-              <span>Текст (Русский — ixtiyoriy, bo'sh qolsa avtomatik tarjima qilinadi)</span>
-              <textarea id="adm-news-content-ru" class="input textarea"></textarea>
-            </label>
-
-            <!-- RASM YUKLASH + PREVIEW -->
-            <label class="field">
-              <span>Rasm yuklash (ixtiyoriy)</span>
-              <input id="adm-news-img-file" class="input file-input" type="file" accept="image/*" />
-            </label>
-            <div id="adm-news-img-preview" class="media-preview-box" style="display:none;"></div>
-
-            <!-- ALOHIDA VIDEO YUKLASH + PREVIEW -->
-            <label class="field">
-              <span>Video yuklash (ixtiyoriy, MP4 / video)</span>
-              <input id="adm-news-video-file" class="input file-input" type="file" accept="video/mp4,video/*" />
-            </label>
-            <div id="adm-news-video-preview" class="media-preview-box" style="display:none;"></div>
-
-            <!-- Eski moslik uchun yashirin input -->
-            <input id="adm-news-media-file" type="file" accept="image/*,video/mp4,video/*" style="display:none;" />
-
-            <div class="row-btns">
-              <button class="primary-btn" type="submit" id="adm-news-submit-btn">Tasdiqlash va chiqarish</button>
-              <button class="ghost-btn" type="button" onclick="cancelEditNews()">Bekor qilish</button>
-            </div>
-          </form>
-
-          <div id="adm-news-list" class="stack mt-16"></div>
-        </div>
-
-        <!-- ADMIN TAB 2: REPORTAJLAR -->
-        <div id="admin-tab-reports" class="admin-panel">
-          <div id="adm-reports-list" class="stack"></div>
-        </div>
-
-        <!-- ADMIN TAB 3: 5 SLAYD -->
-        <div id="admin-tab-slides" class="admin-panel">
-          <form class="card-form" onsubmit="saveTopSlide(event)">
-            <label class="field">
-              <span>Slot (1–5)</span>
-              <select id="adm-slide-slot" class="input">
-                <option value="1">1-slayd</option>
-                <option value="2">2-slayd</option>
-                <option value="3">3-slayd</option>
-                <option value="4">4-slayd</option>
-                <option value="5">5-slayd</option>
-              </select>
-            </label>
-            <label class="field">
-              <span>Slayd rasmi</span>
-              <input id="adm-slide-img-file" class="input file-input" type="file" accept="image/*" required />
-            </label>
-            <div id="adm-slide-img-preview" class="media-preview-box" style="display:none;"></div>
-            <label class="field">
-              <span>Havola (ixtiyoriy)</span>
-              <input id="adm-slide-link" class="input" type="url" placeholder="https://..." />
-            </label>
-            <label class="field">
-              <span>Muddati (kun)</span>
-              <input id="adm-slide-days" class="input" type="number" value="7" min="1" required />
-            </label>
-            <button class="primary-btn" type="submit">Slaydni saqlash</button>
-          </form>
-          <div id="adm-slides-list" class="stack mt-16"></div>
-        </div>
-
-        <!-- ADMIN TAB 4: LENTA REKLAMA -->
-        <div id="admin-tab-ads" class="admin-panel">
-          <form class="card-form" onsubmit="saveFeedAd(event)">
-            <label class="field">
-              <span>Reklama sarlavhasi</span>
-              <input id="adm-ad-title" class="input" type="text" required />
-            </label>
-            <label class="field">
-              <span>Tavsif</span>
-              <textarea id="adm-ad-desc" class="input textarea"></textarea>
-            </label>
-            <label class="field">
-              <span>Reklama rasmi (ixtiyoriy)</span>
-              <input id="adm-ad-img-file" class="input file-input" type="file" accept="image/*" />
-            </label>
-            <div id="adm-ad-img-preview" class="media-preview-box" style="display:none;"></div>
-            <label class="field">
-              <span>Havola (ixtiyoriy)</span>
-              <input id="adm-ad-link" class="input" type="url" placeholder="https://..." />
-            </label>
-            <label class="field">
-              <span>Muddati (kun)</span>
-              <input id="adm-ad-days" class="input" type="number" value="7" min="1" required />
-            </label>
-            <button class="primary-btn" type="submit">Lenta reklama qo'shish</button>
-          </form>
-          <div id="adm-feedads-list" class="stack mt-16"></div>
-        </div>
-
-        <!-- ADMIN TAB 5: OBYEKTLAR -->
-        <div id="admin-tab-objects" class="admin-panel">
-          <form class="card-form" onsubmit="saveNewObject(event)">
-            <label class="field">
-              <span>Viloyat / Hudud</span>
-              <select id="adm-obj-region" class="input" onchange="onRegionChange('adm-obj')"></select>
-            </label>
-            <label class="field" id="adm-obj-district-wrap" style="display:none;">
-              <span>Shahar / Tuman</span>
-              <select id="adm-obj-district" class="input"></select>
-            </label>
-            <label class="field">
-              <span>Obyekt nomi</span>
-              <input id="adm-obj-title" class="input" type="text" required />
-            </label>
-            <label class="field">
-              <span>Tavsif</span>
-              <textarea id="adm-obj-desc" class="input textarea" required></textarea>
-            </label>
-            <label class="field">
-              <span>Rasm yoki video fayl</span>
-              <input id="adm-obj-media-file" class="input file-input" type="file" accept="image/*,video/mp4,video/*" required />
-            </label>
-            <div id="adm-obj-media-preview" class="media-preview-box" style="display:none;"></div>
-            <label class="field">
-              <span>Manzil yoki havola (ixtiyoriy)</span>
-              <input id="adm-obj-link" class="input" type="text" />
-            </label>
-            <label class="field">
-              <span>Muddati (kun)</span>
-              <input id="adm-obj-days" class="input" type="number" value="30" min="1" required />
-            </label>
-            <button class="primary-btn" type="submit">Obyektni joylash</button>
-          </form>
-          <div id="adm-objects-list" class="stack mt-16"></div>
-        </div>
-
-        <!-- ADMIN TAB 6: ALOQA KONTAKTLARI -->
-        <div id="admin-tab-contacts" class="admin-panel">
-          <form class="card-form" onsubmit="saveContacts(event)">
-            <label class="field">
-              <span>Telegram (masalan: @Kun_24_bot)</span>
-              <input id="adm-c-tg" class="input" type="text" required />
-            </label>
-            <label class="field">
-              <span>Telefon raqam</span>
-              <input id="adm-c-phone" class="input" type="text" required />
-            </label>
-            <label class="field">
-              <span>Elektron pochta</span>
-              <input id="adm-c-email" class="input" type="text" />
-            </label>
-            <label class="field">
-              <span>Izoh / Murojaat matni</span>
-              <textarea id="adm-c-note" class="input textarea"></textarea>
-            </label>
-            <button class="primary-btn" type="submit">Kontaktlarni saqlash</button>
-          </form>
-        </div>
-      </section>
-    </main>
-
-    <!-- UNREAD COUNTER FLOATING BADGE -->
-    <button id="unread-badge-btn" class="unread-fab" type="button" style="display:none;" onclick="markAllReadAndScroll()">
-      <span id="unread-count-num">0</span>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
-        <polyline points="6 9 12 15 18 9"/>
-      </svg>
-    </button>
-
-    <!-- FULL NEWS DETAIL MODAL ("BATAFSIL") -->
-    <div id="news-detail-modal" class="modal-backdrop" onclick="closeDetailModal(event)">
-      <div class="modal-sheet" onclick="event.stopPropagation()">
-        <div class="modal-head">
-          <span id="modal-tag" class="tag-badge"></span>
-          <button class="close-modal-btn" type="button" onclick="closeDetailModal()">✕</button>
-        </div>
-        <div id="modal-body-content"></div>
-      </div>
-    </div>
-
-    <!-- TO'LIQ EKRAN RASM / VIDEO VIEWER -->
-    <div id="fullscreen-media-viewer" class="fullscreen-viewer" onclick="closeFullscreenMedia()">
-      <button type="button" class="fullscreen-close-btn" onclick="closeFullscreenMedia()">✕</button>
-      <div id="fullscreen-media-content" onclick="event.stopPropagation()"></div>
-    </div>
-
-    <!-- BOTTOM NAVIGATION (5 TA RANGLI ZNACHOK + ADMIN) -->
-    <nav class="bottom-nav">
-      <button class="nav-btn nav-c-home active" data-page="home" type="button" onclick="openPage('home', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
-        </svg>
-        <span data-i18n="nav_home">Asosiy</span>
-      </button>
-
-      <button class="nav-btn nav-c-reels" data-page="reels" type="button" onclick="openPage('reels', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/>
-        </svg>
-        <span data-i18n="nav_reels">Reportaj</span>
-      </button>
-
-      <button class="nav-btn nav-c-objects" data-page="objects" type="button" onclick="openPage('objects', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <rect x="4" y="2" width="16" height="20" rx="2"/><path d="M9 22v-4h6v4"/><path d="M8 6h.01"/><path d="M16 6h.01"/><path d="M12 6h.01"/><path d="M12 10h.01"/><path d="M12 14h.01"/><path d="M16 10h.01"/>
-        </svg>
-        <span data-i18n="nav_obj">Obyektlar</span>
-      </button>
-
-      <button class="nav-btn nav-c-upload" data-page="upload" type="button" onclick="openPage('upload', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/>
-        </svg>
-        <span data-i18n="nav_upload">Yuklash</span>
-      </button>
-
-      <button class="nav-btn nav-c-profile" data-page="profile" type="button" onclick="openPage('profile', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
-        </svg>
-        <span data-i18n="nav_profile">Profil</span>
-      </button>
-
-      <button id="nav-admin-btn" class="nav-btn nav-c-admin" data-page="admin" type="button" style="display:none;" onclick="openPage('admin', this)">
-        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-          <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-        </svg>
-        <span data-i18n="nav_admin">Admin</span>
-      </button>
-    </nav>
-  </div>
-
-  <script src="app.js?v=27"></script>
-  <script src="admin.js?v=27"></script>
-</body>
-</html>
+  const { error } = await db.from("app_contacts").upsert(payload, { onConflict: "id" });
+  if (error) {
+    alert(error.message);
+    return;
+  }
+  if (typeof loadContactsBox === "function") await loadContactsBox();
+  alert("Kontaktlar saqlandi!");
+}
